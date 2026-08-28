@@ -1,0 +1,189 @@
+{
+  "contractName": "VeriSolvOTCDesk",
+  "sourceName": "VeriSolvOTCDesk.sol",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_relayerOracle",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "user",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "tier",
+          "type": "uint8"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "nullifier",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "SolvencyVerified",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "member",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "nullifier",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "WhaleAccessGranted",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "nullifier",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint8",
+          "name": "tier",
+          "type": "uint8"
+        },
+        {
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "signature",
+          "type": "bytes"
+        }
+      ],
+      "name": "applySolvencyBoost",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "relayerOracle",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalWhaleMembers",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "usedNullifiers",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "whaleMembers",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "hasAccess",
+          "type": "bool"
+        },
+        {
+          "internalType": "uint256",
+          "name": "joinedTimestamp",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "nullifier",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "6080604052348015600e575f5ffd5b50604051610764380380610764833981016040819052602b91605c565b60018054336001600160a01b0319918216179091555f80549091166001600160a01b03929092169190911790556087565b5f60208284031215606b575f5ffd5b81516001600160a01b03811681146080575f5ffd5b9392505050565b6106d0806100945f395ff3fe608060405234801561000f575f5ffd5b5060043610610060575f3560e01c8063206137aa146100645780635da678c41461009b5780637e993b23146100b25780638da5cb5b14610101578063a4c6f1591461012c578063fccaf73e14610141575b5f5ffd5b610086610072366004610569565b60026020525f908152604090205460ff1681565b60405190151581526020015b60405180910390f35b6100a460045481565b604051908152602001610092565b6100e46100c0366004610580565b60036020525f908152604090208054600182015460029092015460ff909116919083565b604080519315158452602084019290925290820152606001610092565b600154610114906001600160a01b031681565b6040516001600160a01b039091168152602001610092565b61013f61013a3660046105ad565b610153565b005b5f54610114906001600160a01b031681565b5f8581526002602052604090205460ff16156101b65760405162461bcd60e51b815260206004820152601a60248201527f4e756c6c696669657220616c726561647920636f6e73756d656400000000000060448201526064015b60405180910390fd5b8360ff166004146102265760405162461bcd60e51b815260206004820152603460248201527f4f6e6c792054696572203420285768616c6520243530306b2b2920656c696769604482015273626c6520666f7220564950204f5443204465736b60601b60648201526084016101ad565b6102338362093a80610656565b4211156102785760405162461bcd60e51b8152602060048201526013602482015272105d1d195cdd185d1a5bdb88195e1c1a5c9959606a1b60448201526064016101ad565b6040516bffffffffffffffffffffffff193360601b166020820152603481018690526001600160f81b031960f886901b166054820152605581018490524660758201525f9060950160408051601f198184030181529082905280516020918201207f19457468657265756d205369676e6564204d6573736167653a0a33320000000091830191909152603c820152605c016040516020818303038152906040528051906020012090505f6103618285858080601f0160208091040260200160405190810160405280939291908181526020018383808284375f920191909152506104ca92505050565b5f549091506001600160a01b038083169116146103c05760405162461bcd60e51b815260206004820152601960248201527f496e76616c69642072656c61796572207369676e61747572650000000000000060448201526064016101ad565b5f878152600260209081526040808320805460ff19166001179055338352600390915290205460ff166104025760048054905f6103fc83610669565b91905055505b60408051606081018252600180825260208083018981528385018c8152335f818152600385528790209551865460ff19169015151786559151938501939093559151600290930192909255825160ff8a168152918201889052899290917f3efedf9aac417fc5557d7e0f3dedf4da1f0fa59a2e89075514414e6df73272d7910160405180910390a3604051858152879033907f816670bb061e8837ceb997842136a175272cf697f5a00ea54b7d2e69779915179060200160405180910390a350505050505050565b5f81516041146104db57505f610563565b6020820151604083015160608401515f1a601b81101561050357610500601b82610681565b90505b604080515f81526020810180835288905260ff831691810191909152606081018490526080810183905260019060a0016020604051602081039080840390855afa158015610553573d5f5f3e3d5ffd5b5050506020604051035193505050505b92915050565b5f60208284031215610579575f5ffd5b5035919050565b5f60208284031215610590575f5ffd5b81356001600160a01b03811681146105a6575f5ffd5b9392505050565b5f5f5f5f5f608086880312156105c1575f5ffd5b85359450602086013560ff811681146105d8575f5ffd5b935060408601359250606086013567ffffffffffffffff8111156105fa575f5ffd5b8601601f8101881361060a575f5ffd5b803567ffffffffffffffff811115610620575f5ffd5b886020828401011115610631575f5ffd5b959894975092955050506020019190565b634e487b7160e01b5f52601160045260245ffd5b8082018082111561056357610563610642565b5f6001820161067a5761067a610642565b5060010190565b60ff81811683821601908111156105635761056361064256fea2646970667358221220a998edaecd44f6d8a79660451b732a7d987bbd71f4552ab9988338d2c9e3399564736f6c634300081c0033"
+}

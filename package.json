@@ -7,6 +7,7 @@
   "scripts": {
     "compile": "compact compile contracts/SolvencyAttestation.compact contracts/managed/SolvencyAttestation",
     "compile:skip-zk": "compact compile --skip-zk contracts/SolvencyAttestation.compact contracts/managed/SolvencyAttestation",
+    "compile:evm": "tsx scripts/compile-evm.ts",
     "proof-server:start": "docker compose up -d proof-server",
     "proof-server:stop": "docker compose down",
     "relay": "tsx relay/index.ts",
@@ -14,7 +15,9 @@
     "web:build": "npm --prefix web run build",
     "dev": "concurrently -n \"RELAY,WEB\" -c \"magenta,cyan\" \"npm run relay\" \"npm run web:dev\"",
     "test": "tsx test/contract.test.ts",
-    "test:contracts": "tsx test/contract.test.ts"
+    "test:contracts": "tsx test/contract.test.ts",
+    "test:evm": "tsx test/evm-contracts.test.ts",
+    "test:all": "tsx test/contract.test.ts && tsx test/evm-contracts.test.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.16.0",
@@ -38,6 +41,8 @@
     "@types/node": "^22.13.0",
     "@types/ws": "^8.5.14",
     "concurrently": "^9.1.2",
+    "ganache": "^7.9.2",
+    "solc": "^0.8.28",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   },
