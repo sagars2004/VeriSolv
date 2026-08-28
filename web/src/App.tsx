@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Navbar } from './components/Navbar.tsx';
 import { WalletBar } from './components/WalletBar.tsx';
 import { ProverStudio } from './components/ProverStudio.tsx';
+import { ProtocolDashboard } from './components/ProtocolDashboard.tsx';
+import { PrivacyInspector } from './components/PrivacyInspector.tsx';
 import {
   ConnectedEVMWallet,
   DEMO_PROVER_WALLETS,
@@ -14,7 +16,7 @@ import {
 } from './lib/wallet/midnight.ts';
 import { MidnightProofResult, SolvencyTierLevel } from './types/index.ts';
 import { RelayResponse } from './lib/relay/client.ts';
-import { ExternalLink, ShieldCheck, ArrowRightLeft, Eye, Github, BookOpen } from 'lucide-react';
+import { ExternalLink, BookOpen, ShieldCheck } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'prover' | 'protocol' | 'inspector'>('prover');
@@ -101,40 +103,20 @@ export default function App() {
           />
         )}
 
-        {/* Tab 2: Protocol Consumer View (Stub for Step 7) */}
+        {/* Tab 2: Protocol Consumer Dashboard */}
         {activeTab === 'protocol' && (
-          <div className="glass-panel p-8 text-center border border-indigo-500/30">
-            <ArrowRightLeft className="w-12 h-12 text-indigo-400 mx-auto mb-3" />
-            <h3 className="text-xl font-bold text-white font-mono">Protocol Consumer Dashboard</h3>
-            <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
-              {latestProofRecord
-                ? `Active Attestation Relayed! Tier ${latestProofRecord.proof.tier} boost verified on Base Sepolia.`
-                : 'Generate a proof in the Prover Studio to unlock and monitor live lending boosts & rental passes.'}
-            </p>
-            <button
-              onClick={() => setActiveTab('prover')}
-              className="mt-6 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold"
-            >
-              Go to Prover Studio
-            </button>
-          </div>
+          <ProtocolDashboard
+            proofHistory={proofHistory}
+            onNavigateToProver={() => setActiveTab('prover')}
+          />
         )}
 
-        {/* Tab 3: Privacy Inspector View (Stub for Step 7) */}
+        {/* Tab 3: Privacy Inspector View */}
         {activeTab === 'inspector' && (
-          <div className="glass-panel p-8 text-center border border-pink-500/30">
-            <Eye className="w-12 h-12 text-pink-400 mx-auto mb-3" />
-            <h3 className="text-xl font-bold text-white font-mono">"What The Chain Saw" Privacy Inspector</h3>
-            <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
-              Interactive side-by-side comparison between your private financial data and public ledger disclosure.
-            </p>
-            <button
-              onClick={() => setActiveTab('prover')}
-              className="mt-6 px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-semibold"
-            >
-              Generate Attestation First
-            </button>
-          </div>
+          <PrivacyInspector
+            latestProof={latestProofRecord?.proof}
+            onNavigateToProver={() => setActiveTab('prover')}
+          />
         )}
       </main>
 
@@ -142,6 +124,7 @@ export default function App() {
       <footer className="border-t border-surface-border/60 bg-[#070b12]/90 backdrop-blur-md py-6 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
           <div className="flex items-center space-x-3">
+            <ShieldCheck className="w-4 h-4 text-cyan-400" />
             <span className="font-bold text-white font-mono">VeriSolv Engine</span>
             <span>•</span>
             <span className="text-indigo-400">Midnight 48-Hour Hackathon (Cross-Chain Track)</span>
