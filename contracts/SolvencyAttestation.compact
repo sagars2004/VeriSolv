@@ -1,0 +1,41 @@
+pragma language_version >= 0.23;
+import CompactStandardLibrary;
+
+// Public ledger state
+export ledger attestations: Map<Bytes<32>, Boolean>;
+export ledger totalVerifiedCount: Counter;
+
+// Circuit: proveSolvencyTier
+// Validates that net solvency (assets - liabilities) meets minThreshold
+// Generates and records an unspendable nullifier commitment sha256(signer, salt, tier)
+export circuit proveSolvencyTier(
+    tier: Uint<8>,
+    minThreshold: Uint<64>,
+    balance: Uint<64>,
+    liabilities: Uint<64>,
+    salt: Bytes<32>,
+    signer: Bytes<32>
+): Bytes<32> {
+    // 1. Assert balance exceeds liabilities
+    assert(balance >= liabilities, "Liabilities exceed asset balance");
+    const netSolvency = balance - liabilities;
+
+    // 2. Assert net solvency meets or exceeds minimum required threshold for selected tier
+    assert(netSolvency >= minThreshold, "Net solvency below requested tier threshold");
+
+    // 3. Compute unique deterministic nullifier commitment: hash(signer, salt, tier)
+    const nullifier = persistentHash<Vector<3, Bytes<32>>>([
+        signer,
+        salt,
+        tier as Field as Bytes<32>
+    ]);
+
+    // 4. Assert nullifier has not been recorded before (double-use / replay prevention)
+    assert(!attestations.member(disclose(nullifier)), "Attestation nullifier already used on Midnight");
+
+    // 5. Record verified attestation nullifier on public ledger
+    attestations.insert(disclose(nullifier), disclose(true));
+    totalVerifiedCount.increment(1);
+
+    return disclose(nullifier);
+}

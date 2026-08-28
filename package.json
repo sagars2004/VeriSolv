@@ -1,0 +1,46 @@
+{
+  "name": "verisolv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Confidential Cross-Chain Solvency & Threshold Attestation Engine on Midnight Network",
+  "scripts": {
+    "compile": "compact compile contracts/SolvencyAttestation.compact contracts/managed/SolvencyAttestation",
+    "compile:skip-zk": "compact compile --skip-zk contracts/SolvencyAttestation.compact contracts/managed/SolvencyAttestation",
+    "proof-server:start": "docker compose up -d proof-server",
+    "proof-server:stop": "docker compose down",
+    "relay": "tsx relay/index.ts",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "dev": "concurrently -n \"RELAY,WEB\" -c \"magenta,cyan\" \"npm run relay\" \"npm run web:dev\"",
+    "test": "tsx test/index.test.ts"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.16.0",
+    "@midnight-ntwrk/midnight-js-contracts": "4.1.1",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "4.1.1",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "4.1.1",
+    "@midnight-ntwrk/midnight-js-level-private-state-provider": "4.1.1",
+    "@midnight-ntwrk/midnight-js-network-id": "4.1.1",
+    "@midnight-ntwrk/midnight-js-node-zk-config-provider": "4.1.1",
+    "@midnight-ntwrk/midnight-js-protocol": "4.1.1",
+    "@midnight-ntwrk/midnight-js-types": "4.1.1",
+    "@midnight-ntwrk/midnight-js-utils": "4.1.1",
+    "@midnight-ntwrk/wallet-sdk": "1.2.0",
+    "dotenv": "^17.4.2",
+    "ethers": "^6.13.5",
+    "rxjs": "^7.8.2",
+    "viem": "^2.23.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/ws": "^8.5.14",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
