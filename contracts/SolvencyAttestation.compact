@@ -1,13 +1,31 @@
 pragma language_version >= 0.23;
+
 import CompactStandardLibrary;
 
-// Public ledger state
+// =========================================================================
+// Public Ledger State
+// =========================================================================
 export ledger attestations: Map<Bytes<32>, Boolean>;
 export ledger totalVerifiedCount: Counter;
+export ledger tier1Count: Counter; // Bronze ($10,000+)
+export ledger tier2Count: Counter; // Silver ($25,000+)
+export ledger tier3Count: Counter; // Gold ($100,000+)
+export ledger tier4Count: Counter; // Whale ($500,000+)
 
-// Circuit: proveSolvencyTier
-// Validates that net solvency (assets - liabilities) meets minThreshold
-// Generates and records an unspendable nullifier commitment sha256(signer, salt, tier)
+// =========================================================================
+// Circuits
+// =========================================================================
+
+/**
+ * @notice Proves that private net assets (balance - liabilities) meet or exceed the required tier threshold.
+ * @param tier Tier level identifier (1=Bronze, 2=Silver, 3=Gold, 4=Whale)
+ * @param minThreshold Minimum net solvency required in base currency units
+ * @param balance Private attested asset balance
+ * @param liabilities Private liabilities / debt obligations
+ * @param salt Private random blinding factor / salt
+ * @param signer Ethereum / EVM address of the asset owner (as Bytes<32>)
+ * @return Bytes<32> The verified nullifier commitment published to the ledger
+ */
 export circuit proveSolvencyTier(
     tier: Uint<8>,
     minThreshold: Uint<64>,
@@ -16,24 +34,77 @@ export circuit proveSolvencyTier(
     salt: Bytes<32>,
     signer: Bytes<32>
 ): Bytes<32> {
-    // 1. Assert balance exceeds liabilities
-    assert(balance >= liabilities, "Liabilities exceed asset balance");
+    // 1. Assert tier is valid (1 to 4)
+    assert(tier >= 1 && tier <= 4, "Invalid solvency tier level");
+
+    // 2. Assert asset balance covers liabilities
+    assert(balance >= liabilities, "Liabilities exceed total asset balance");
     const netSolvency = balance - liabilities;
 
-    // 2. Assert net solvency meets or exceeds minimum required threshold for selected tier
-    assert(netSolvency >= minThreshold, "Net solvency below requested tier threshold");
+    // 3. Assert net solvency satisfies the requested threshold
+    assert(netSolvency >= minThreshold, "Net solvency below minimum tier threshold");
 
-    // 3. Compute unique deterministic nullifier commitment: hash(signer, salt, tier)
-    const nullifier = persistentHash<Vector<3, Bytes<32>>>([
+    // 4. Derive unique one-time nullifier commitment
+    const nullifier = persistentHash<Vector<4, Bytes<32>>>([
+        pad(32, "verisolv:nullifier:"),
         signer,
         salt,
         tier as Field as Bytes<32>
     ]);
 
-    // 4. Assert nullifier has not been recorded before (double-use / replay prevention)
-    assert(!attestations.member(disclose(nullifier)), "Attestation nullifier already used on Midnight");
+    // 5. Prevent double-spend / reuse of the same attestation nullifier
+    assert(!attestations.member(disclose(nullifier)), "Attestation nullifier already recorded on Midnight ledger");
 
-    // 5. Record verified attestation nullifier on public ledger
+    // 6. Record verified nullifier on Midnight public ledger
+    attestations.insert(disclose(nullifier), disclose(true));
+    totalVerifiedCount.increment(1);
+
+    // 7. Increment specific tier verification counter
+    if (disclose(tier == 1)) {
+        tier1Count.increment(1);
+    } else if (disclose(tier == 2)) {
+        tier2Count.increment(1);
+    } else if (disclose(tier == 3)) {
+        tier3Count.increment(1);
+    } else {
+        tier4Count.increment(1);
+    }
+
+    return disclose(nullifier);
+}
+
+/**
+ * @notice Proves that private solvency coverage (Assets >= Liabilities * minMultiplier) meets a minimum collateralization factor (e.g. 2x, 3x).
+ * @param minMultiplier Minimum coverage multiplier (e.g. 2 for 200%, 3 for 300%)
+ * @param balance Private attested asset balance
+ * @param liabilities Private liabilities
+ * @param salt Private salt
+ * @param signer Ethereum / EVM address of the asset owner (as Bytes<32>)
+ * @return Bytes<32> The verified nullifier commitment
+ */
+export circuit proveSolvencyMultiplier(
+    minMultiplier: Uint<8>,
+    balance: Uint<64>,
+    liabilities: Uint<32>,
+    salt: Bytes<32>,
+    signer: Bytes<32>
+): Bytes<32> {
+    assert(minMultiplier >= 1, "Minimum multiplier must be at least 1");
+    
+    // Check coverage constraint: balance >= liabilities * minMultiplier
+    const requiredAssets = (liabilities as Uint<64>) * (minMultiplier as Uint<64>);
+    assert(balance >= requiredAssets, "Assets do not satisfy required collateral coverage multiplier");
+
+    // Derive ratio nullifier commitment
+    const nullifier = persistentHash<Vector<4, Bytes<32>>>([
+        pad(32, "verisolv:mult_null:"),
+        signer,
+        salt,
+        minMultiplier as Field as Bytes<32>
+    ]);
+
+    assert(!attestations.member(disclose(nullifier)), "Multiplier attestation nullifier already recorded on Midnight ledger");
+
     attestations.insert(disclose(nullifier), disclose(true));
     totalVerifiedCount.increment(1);
 

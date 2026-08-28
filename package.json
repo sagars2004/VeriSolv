@@ -13,7 +13,8 @@
     "web:dev": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build",
     "dev": "concurrently -n \"RELAY,WEB\" -c \"magenta,cyan\" \"npm run relay\" \"npm run web:dev\"",
-    "test": "tsx test/index.test.ts"
+    "test": "tsx test/contract.test.ts",
+    "test:contracts": "tsx test/contract.test.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.16.0",
