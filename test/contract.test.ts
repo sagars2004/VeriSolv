@@ -17,7 +17,7 @@ async function runContractTests() {
   const contract = new Contract({});
 
   // 1. Initial State
-  const constructorContext = createConstructorContext({}, signingKey.coinPublicKey);
+  const constructorContext = createConstructorContext({}, signingKey);
   const initial = contract.initialState(constructorContext);
   const currentContractState = initial.currentContractState;
   const initialLedger = ledger(currentContractState.data);
@@ -38,7 +38,7 @@ async function runContractTests() {
   console.log('\n--- Running Test 1: Prove Gold Tier Solvency ($100k+) ---');
   const circuitContext1 = createCircuitContext(
     contractAddress,
-    signingKey.coinPublicKey,
+    signingKey,
     currentContractState,
     {}
   );
@@ -83,7 +83,7 @@ async function runContractTests() {
   console.log('\n--- Running Test 2: Double Spend / Replay Rejection ---');
   const replayContext = createCircuitContext(
     contractAddress,
-    signingKey.coinPublicKey,
+    signingKey,
     currentContractState,
     {}
   );
@@ -109,7 +109,7 @@ async function runContractTests() {
   const freshSalt = ethers.getBytes(ethers.hexlify(ethers.randomBytes(32)));
   const failContext = createCircuitContext(
     contractAddress,
-    signingKey.coinPublicKey,
+    signingKey,
     currentContractState,
     {}
   );
@@ -133,7 +133,7 @@ async function runContractTests() {
   console.log('\n--- Running Test 4: Multiplier Coverage Proof (3x) ---');
   const multContext = createCircuitContext(
     contractAddress,
-    signingKey.coinPublicKey,
+    signingKey,
     currentContractState,
     {}
   );
