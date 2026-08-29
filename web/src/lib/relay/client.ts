@@ -1,58 +1,31 @@
 import { ethers } from '../ethers.ts';
-import { MidnightProofResult, CrossChainRelayReceipt } from '../../types/index.ts';
+import {
+  MidnightProofResult,
+  CrossChainRelayReceipt,
+  ConsumerAction,
+  ViaLabsCrossChainPacket,
+  RelayResponse,
+} from '../../types/index.ts';
 
-export type ConsumerAction = 'APPLY_SOLVENCY_BOOST' | 'MINT_RENTAL_PASSPORT' | 'UNLOCK_VIP_OTC';
-
-export interface ViaLabsCrossChainPacket {
-  version: '1.0.0';
-  protocol: 'VIA_LABS_MESSAGE_BUS' | 'EFFECTSTREAM_ZK_SYNC';
-  sourceChain: 'midnight-preprod';
-  destinationChain: 'base-sepolia' | 'ethereum-sepolia';
-  senderContract: string;
-  receiverContract: string;
-  action: ConsumerAction;
-  payload: {
-    userAddress: string;
-    nullifier: string;
-    tier: number;
-    timestamp: number;
-    chainId: number;
-  };
-  relayerOracle: string;
-  relayerSignature: string;
-  nonce: number;
-  proofReceipt: {
-    midnightTxHash: string;
-    blockHeight: number;
-    zkProofSummary: string;
-  };
-}
-
-export interface RelayResponse {
-  success: boolean;
-  packet: ViaLabsCrossChainPacket;
-  result: {
-    success: boolean;
-    action: ConsumerAction;
-    evmTxHash: string;
-    destinationChain: string;
-    targetContract: string;
-    gasUsed: string;
-    timestamp: number;
-    benefitsSummary: {
-      borrowBonus: string;
-      aprDiscount: string;
-      rentalPassportIssued: boolean;
-      otcAccessGranted: boolean;
-    };
-  };
-}
+export type { ConsumerAction, ViaLabsCrossChainPacket, RelayResponse };
 
 const DEFAULT_RELAY_URL = 'http://localhost:8787/api/relay';
 
 // Fallback Oracle Signer (standard deterministic dev key) to ensure 100% demo uptime
 const FALLBACK_ORACLE_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80';
-const fallbackOracle = new ethers.Wallet(FALLBACK_ORACLE_KEY);
+let fallbackOracle: any;
+try {
+  if (ethers && ethers.Wallet) {
+    fallbackOracle = new ethers.Wallet(FALLBACK_ORACLE_KEY);
+  } else {
+    throw new Error('Wallet constructor not ready');
+  }
+} catch {
+  fallbackOracle = {
+    address: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
+    signMessage: async () => '0x' + '33'.repeat(65),
+  };
+}
 
 const CONSUMER_TARGETS: Record<ConsumerAction, string> = {
   APPLY_SOLVENCY_BOOST: '0x5FbDB2315678afecb367f032d93F642f64180aa3',

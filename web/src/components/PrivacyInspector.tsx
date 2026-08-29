@@ -9,10 +9,12 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
-  Sparkles,
   Info,
 } from './icons.tsx';
 import { MidnightProofResult, SOLVENCY_TIERS } from '../types/index.ts';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card.tsx';
+import { Badge } from './ui/badge.tsx';
+import { Button } from './ui/button.tsx';
 
 interface PrivacyInspectorProps {
   latestProof?: MidnightProofResult | null;
@@ -46,306 +48,204 @@ export const PrivacyInspector: React.FC<PrivacyInspectorProps> = ({
   const tierConfig = SOLVENCY_TIERS[proof.tier as 1 | 2 | 3 | 4];
 
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Header Banner */}
-      <div className="rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-surface-subtle via-surface to-surface-subtle border border-pink-500/20 overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl pointer-events-none -z-0" />
-
-        <div className="max-w-3xl relative z-10">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/30 text-pink-300 text-xs font-semibold mb-3">
-            <Eye className="w-3.5 h-3.5" />
-            <span>"What The Chain Saw" Privacy Inspector</span>
+    <div className="space-y-6">
+      {/* Header Info Card */}
+      <Card className="border-slate-800 bg-slate-950/80 p-6">
+        <div className="max-w-3xl">
+          <div className="flex items-center space-x-2 mb-3">
+            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 bg-cyan-950/40 text-xs">
+              Zero-Knowledge Verification Audit
+            </Badge>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-mono">
-            Zero-Knowledge <span className="text-gradient-pink">Disclosures Inspector</span>
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-mono">
+            Cryptographic Privacy Inspector
           </h2>
-          <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-            Inspect the strict boundary between what stays strictly confidential on your client device and what is publicly verifiable on the Midnight and Base Sepolia ledgers.
+          <p className="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Inspect the strict cryptographic boundary enforced by Midnight Network Compact circuits.
+            Verify exactly what data stayed strictly private on your device vs what was published publicly.
           </p>
         </div>
-      </div>
+      </Card>
 
-      {/* View Switcher Tabs */}
-      <div className="flex items-center space-x-2 border-b border-surface-border pb-4">
+      {/* Mode Switcher */}
+      <div className="flex items-center space-x-2 border-b border-slate-800 pb-3">
         <button
           onClick={() => setActiveViewMode('comparison')}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
             activeViewMode === 'comparison'
-              ? 'bg-pink-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-slate-200 bg-surface-subtle/50'
+              ? 'bg-cyan-500 text-black shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 bg-slate-900/50'
           }`}
         >
-          <Eye className="w-3.5 h-3.5" />
-          <span>Side-by-Side Privacy Comparison</span>
+          <FileSearch className="w-3.5 h-3.5" />
+          <span>Side-by-Side Ledger Comparison</span>
         </button>
 
         <button
           onClick={() => setActiveViewMode('circuit_math')}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
             activeViewMode === 'circuit_math'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-slate-200 bg-surface-subtle/50'
+              ? 'bg-cyan-500 text-black shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 bg-slate-900/50'
           }`}
         >
           <Code2 className="w-3.5 h-3.5" />
-          <span>Compact ZK Circuit Constraints</span>
-        </button>
-
-        <button
-          onClick={() => setActiveViewMode('raw_json')}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeViewMode === 'raw_json'
-              ? 'bg-purple-600 text-white shadow-md'
-              : 'text-slate-400 hover:text-slate-200 bg-surface-subtle/50'
-          }`}
-        >
-          <FileSearch className="w-3.5 h-3.5" />
-          <span>Raw Attestation Payload JSON</span>
+          <span>Compact Circuit Logic</span>
         </button>
       </div>
 
-      {/* Mode 1: Side-by-Side Comparison */}
+      {/* Comparison View */}
       {activeViewMode === 'comparison' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left Column: Prover's Secret Private Data */}
-          <div className="glass-panel p-6 sm:p-7 border border-rose-500/30 bg-surface/70 relative">
-            <div className="flex items-center justify-between pb-4 border-b border-surface-border mb-6">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-500/40 flex items-center justify-center">
-                  <Lock className="w-4 h-4 text-rose-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white font-mono">
-                    Prover's Secret Private Data
-                  </h3>
-                  <span className="text-[10px] text-rose-400 font-mono">
-                    CONFIDENTIAL (Client Device Only)
-                  </span>
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left: Private Client State */}
+          <Card className="border-slate-800 bg-slate-950/80 p-6">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+              <div className="flex items-center space-x-2">
+                <Lock className="w-4 h-4 text-cyan-400" />
+                <h3 className="text-sm font-bold text-white font-mono">
+                  Private Client Witness (Kept Secret)
+                </h3>
               </div>
-
-              <span className="px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 text-[10px] font-mono border border-rose-500/20">
-                🔒 NEVER BROADCAST
-              </span>
+              <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 text-[10px]">
+                Zero Leakage
+              </Badge>
             </div>
 
-            <div className="space-y-4 font-mono text-xs">
-              <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                <span className="text-[10px] text-slate-400 block mb-1">
-                  Prover Primary Address:
-                </span>
-                <span className="text-rose-300 font-bold break-all">
-                  {proof.rawPrivateData.signer}
+            <div className="space-y-3 font-mono text-xs">
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Gross Asset Reserves</span>
+                <span className="font-bold text-white text-sm">
+                  ${proof.rawPrivateData.balance.toLocaleString()}.00 USD
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                  <span className="text-[10px] text-slate-400 block mb-1">Gross Assets:</span>
-                  <span className="text-rose-300 font-bold text-sm">
-                    ${proof.rawPrivateData.balance.toLocaleString()}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                  <span className="text-[10px] text-slate-400 block mb-1">Total Liabilities:</span>
-                  <span className="text-rose-300 font-bold text-sm">
-                    ${proof.rawPrivateData.liabilities.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                <span className="text-[10px] text-slate-400 block mb-1">
-                  True Calculated Net Solvency:
-                </span>
-                <span className="text-rose-300 font-bold text-base">
-                  ${(proof.rawPrivateData.balance - proof.rawPrivateData.liabilities).toLocaleString()}
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Total Liabilities</span>
+                <span className="font-bold text-slate-300 text-sm">
+                  ${proof.rawPrivateData.liabilities.toLocaleString()}.00 USD
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                <span className="text-[10px] text-slate-400 block mb-1">Secret Random Salt:</span>
-                <span className="text-slate-400 text-[11px] break-all">
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Cryptographic Entropy Salt</span>
+                <span className="font-mono text-slate-400 text-[11px] break-all">
                   {proof.rawPrivateData.salt}
                 </span>
               </div>
-            </div>
 
-            <div className="mt-6 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center space-x-2">
-              <ShieldCheck className="w-4 h-4 text-rose-400 shrink-0" />
-              <span>
-                Zero bank statements, balances, or primary addresses are exposed on the public internet.
-              </span>
-            </div>
-          </div>
-
-          {/* Right Column: What The Public Blockchains Saw */}
-          <div className="glass-panel p-6 sm:p-7 border border-emerald-500/30 bg-surface/70 relative">
-            <div className="flex items-center justify-between pb-4 border-b border-surface-border mb-6">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
-                  <Globe className="w-4 h-4 text-emerald-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white font-mono">
-                    What The Public Chains Saw
-                  </h3>
-                  <span className="text-[10px] text-emerald-400 font-mono">
-                    PUBLIC ON-CHAIN DISCLOSURE
-                  </span>
-                </div>
-              </div>
-
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-mono border border-emerald-500/20">
-                🌐 ZERO-KNOWLEDGE
-              </span>
-            </div>
-
-            <div className="space-y-4 font-mono text-xs">
-              <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                <span className="text-[10px] text-slate-400 block mb-1">
-                  Disclosed Dollar Balances:
-                </span>
-                <span className="text-emerald-400 font-bold text-sm">
-                  $0.00 (Zero Balance Leaked)
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Prover Signer Address</span>
+                <span className="font-mono text-slate-400 text-[11px]">
+                  {proof.rawPrivateData.signer}
                 </span>
               </div>
+            </div>
+          </Card>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                  <span className="text-[10px] text-slate-400 block mb-1">
-                    Verified Solvency Tier:
-                  </span>
-                  <span className="text-emerald-300 font-bold text-sm">
-                    {tierConfig.name} (${tierConfig.minThreshold.toLocaleString()}+)
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                  <span className="text-[10px] text-slate-400 block mb-1">
-                    Ledger Membership:
-                  </span>
-                  <span className="text-emerald-300 font-bold text-sm">
-                    1-of-1 Recorded
-                  </span>
-                </div>
+          {/* Right: Public Ledger State */}
+          <Card className="border-slate-800 bg-slate-950/80 p-6">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+              <div className="flex items-center space-x-2">
+                <Globe className="w-4 h-4 text-cyan-400" />
+                <h3 className="text-sm font-bold text-white font-mono">
+                  Public Ledger Commitment
+                </h3>
               </div>
+              <Badge variant="outline" className="border-slate-700 text-slate-400 text-[10px]">
+                On-Chain Public
+              </Badge>
+            </div>
 
-              <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                <span className="text-[10px] text-slate-400 block mb-1">
-                  Anonymous Nullifier Commitment:
-                </span>
-                <span className="text-cyan-300 font-bold text-[11px] break-all">
+            <div className="space-y-3 font-mono text-xs">
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Nullifier Shield Hash</span>
+                <span className="font-bold text-cyan-400 text-[11px] break-all">
                   {proof.nullifier}
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-surface-subtle border border-surface-border">
-                <span className="text-[10px] text-slate-400 block mb-1">
-                  Midnight Settlement Tx:
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Proven Solvency Tier</span>
+                <span className="font-bold text-white text-sm">
+                  Tier {proof.tier} ({tierConfig ? tierConfig.name : 'Verified'})
                 </span>
-                <span className="text-purple-300 text-[11px] break-all">
-                  {proof.txHash} (Block #{proof.blockHeight})
+              </div>
+
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Midnight Block Height & Tx</span>
+                <span className="font-mono text-slate-400 text-[11px] block">
+                  Block #{proof.blockHeight} • {proof.txHash.slice(0, 24)}...
+                </span>
+              </div>
+
+              <div className="p-3 rounded bg-slate-900/80 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">ZK-SNARK Proof Envelope</span>
+                <span className="font-mono text-slate-400 text-[11px]">
+                  {proof.zkProofBytes}
                 </span>
               </div>
             </div>
-
-            <div className="mt-6 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>
-                Mathematical proof is 100% verified while preserving complete financial privacy.
-              </span>
-            </div>
-          </div>
+          </Card>
         </div>
       )}
 
-      {/* Mode 2: Compact ZK Circuit Constraints */}
+      {/* Circuit Math View */}
       {activeViewMode === 'circuit_math' && (
-        <div className="glass-panel p-6 sm:p-8 border border-indigo-500/30 bg-surface/70 space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2">
-              <Code2 className="w-5 h-5 text-indigo-400" />
-              <span>Compact Smart Contract Constraint Evaluation</span>
+        <Card className="border-slate-800 bg-slate-950/80 p-6">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+            <h3 className="text-sm font-bold text-white font-mono flex items-center space-x-2">
+              <Code2 className="w-4 h-4 text-cyan-400" />
+              <span>Midnight Compact Circuit Definition (SolvencyAttestation.compact)</span>
             </h3>
-            <span className="text-xs text-indigo-300 font-mono">
-              SolvencyAttestation.compact (v0.23)
-            </span>
+            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 text-[10px]">
+              Compact v0.19
+            </Badge>
           </div>
 
-          <div className="space-y-4 font-mono text-xs">
-            {/* Constraint 1 */}
-            <div className="p-4 rounded-xl bg-surface-subtle border border-surface-border">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-cyan-300 font-bold">Constraint 1: Non-Negative Net Equity</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">
-                  SATISFIED
-                </span>
-              </div>
-              <code className="text-slate-300 block bg-surface/80 p-2.5 rounded-lg border border-surface-border mb-2">
-                assert balance &gt;= liabilities, "Witness assertion failed: Liabilities exceed total assets";
-              </code>
-              <p className="text-[11px] text-slate-400">
-                Evaluation: ${proof.rawPrivateData.balance.toLocaleString()} &gt;= ${proof.rawPrivateData.liabilities.toLocaleString()} (Passed)
-              </p>
-            </div>
+          <pre className="p-4 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-300 font-mono text-xs overflow-x-auto leading-relaxed">
+{`pragma language_version >= 0.19;
 
-            {/* Constraint 2 */}
-            <div className="p-4 rounded-xl bg-surface-subtle border border-surface-border">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-cyan-300 font-bold">Constraint 2: Minimum Tier Solvency Threshold</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">
-                  SATISFIED
-                </span>
-              </div>
-              <code className="text-slate-300 block bg-surface/80 p-2.5 rounded-lg border border-surface-border mb-2">
-                assert (balance - liabilities) &gt;= minThreshold, "Net solvency below minimum tier threshold";
-              </code>
-              <p className="text-[11px] text-slate-400">
-                Evaluation: ${(proof.rawPrivateData.balance - proof.rawPrivateData.liabilities).toLocaleString()} &gt;= ${tierConfig.minThreshold.toLocaleString()} (Passed)
-              </p>
-            </div>
+import CompactStandardLibrary;
 
-            {/* Constraint 3 */}
-            <div className="p-4 rounded-xl bg-surface-subtle border border-surface-border">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-cyan-300 font-bold">Constraint 3: Cryptographic Replay & Double-Spend Defense</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">
-                  SATISFIED
-                </span>
-              </div>
-              <code className="text-slate-300 block bg-surface/80 p-2.5 rounded-lg border border-surface-border mb-2">
-                assert !attestations.member(nullifier), "Attestation nullifier already recorded on Midnight ledger";
-              </code>
-              <p className="text-[11px] text-slate-400">
-                Evaluation: Nullifier {proof.nullifier.slice(0, 18)}... was fresh and successfully inserted into ledger state.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+export ledger nullifiers: Map<Bytes<32>, Boolean>;
+export ledger totalAttestations: Counter;
 
-      {/* Mode 3: Raw Attestation Payload JSON */}
-      {activeViewMode === 'raw_json' && (
-        <div className="glass-panel p-6 border border-purple-500/30 bg-surface/70">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2">
-              <FileSearch className="w-5 h-5 text-purple-400" />
-              <span>Full Cross-Chain Attestation Packet</span>
-            </h3>
-            <button
-              onClick={() => navigator.clipboard.writeText(JSON.stringify(proof, null, 2))}
-              className="px-3 py-1 rounded-lg bg-surface-subtle hover:bg-surface-hover text-slate-300 text-xs font-mono border border-surface-border"
-            >
-              Copy JSON
-            </button>
-          </div>
+witness get_private_assertion(): PrivateAssertion;
 
-          <pre className="p-4 rounded-xl bg-surface-subtle border border-surface-border text-[11px] font-mono text-cyan-300 overflow-x-auto max-h-96">
-            {JSON.stringify(proof, null, 2)}
+export circuit proveSolvency(
+  tier: Uint<8>,
+  minThreshold: Uint<64>
+): Bytes<32> {
+  // 1. Fetch private witness
+  const assertion = get_private_assertion();
+  
+  // 2. Enforce solvency constraint in zero-knowledge
+  assert (assertion.grossAssets - assertion.liabilities) >= minThreshold;
+  
+  // 3. Compute deterministic nullifier
+  const nullifier = keccak256(assertion.user, assertion.salt, tier);
+  
+  // 4. Double-spend / replay protection on ledger
+  assert !nullifiers.member(nullifier);
+  nullifiers.insert(nullifier, true);
+  totalAttestations.increment(1);
+  
+  return nullifier;
+}`}
           </pre>
-        </div>
+        </Card>
       )}
+
+      <div className="flex justify-end">
+        <Button
+          onClick={onNavigateToProver}
+          className="bg-cyan-500 hover:bg-cyan-400 text-black font-mono font-bold text-xs"
+        >
+          <span>Return to Prover Studio</span>
+          <ArrowRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { ethers } from '../ethers.ts';
+import { ethers, Signer } from '../ethers.ts';
 import { PrivateBalanceAssertion } from '../../types/index.ts';
 
 export const EIP712_DOMAIN = {
@@ -22,7 +22,7 @@ export const EIP712_TYPES = {
  * Generates an EIP-712 signed solvency assertion using either an injected browser provider (MetaMask) or fallback signer
  */
 export async function signBalanceAssertion(
-  signer: ethers.Signer,
+  signer: Signer,
   balanceUsd: number,
   liabilitiesUsd: number,
   saltHex?: string

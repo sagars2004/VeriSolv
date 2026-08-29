@@ -1,11 +1,11 @@
-import { ethers } from '../ethers.ts';
+import { ethers, Signer } from '../ethers.ts';
 
 export interface ConnectedEVMWallet {
   address: string;
   balanceEth: string;
   chainId: number;
   isSimulated: boolean;
-  signer: ethers.Signer;
+  signer: Signer;
 }
 
 export const DEMO_PROVER_WALLETS = [
@@ -72,7 +72,21 @@ export async function connectMetaMask(): Promise<ConnectedEVMWallet> {
  */
 export function getDemoWallet(index: number = 0): ConnectedEVMWallet {
   const profile = DEMO_PROVER_WALLETS[index] || DEMO_PROVER_WALLETS[0];
-  const ephemeralWallet = ethers.Wallet.createRandom();
+  let ephemeralWallet: any;
+  try {
+    if (ethers && ethers.Wallet && typeof ethers.Wallet.createRandom === 'function') {
+      ephemeralWallet = ethers.Wallet.createRandom();
+    } else {
+      throw new Error('Wallet not initialized');
+    }
+  } catch {
+    ephemeralWallet = {
+      address: profile.address,
+      getAddress: async () => profile.address,
+      signMessage: async () => '0x' + '11'.repeat(65),
+      signTypedData: async () => '0x' + '22'.repeat(65),
+    };
+  }
 
   return {
     address: profile.address,

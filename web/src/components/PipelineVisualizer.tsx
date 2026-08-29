@@ -1,15 +1,16 @@
 import React from 'react';
 import {
-  FileKey2,
-  Binary,
-  Cpu,
-  Database,
-  ArrowRightLeft,
+  FileText,
+  ShieldCheck,
+  Code,
+  Lock,
+  Zap,
   CheckCircle2,
+  AlertTriangle,
   Loader2,
-  AlertCircle,
-} from 'lucide-react';
+} from './icons.tsx';
 import { ProvingPipelineStep } from '../types/index.ts';
+import { Card } from './ui/card.tsx';
 
 interface PipelineVisualizerProps {
   currentStep: ProvingPipelineStep;
@@ -27,32 +28,32 @@ const PIPELINE_STAGES: {
   {
     id: 'signing_assertion',
     title: '1. EIP-712 Signature',
-    subtitle: 'Sign private balance assertion',
-    icon: FileKey2,
+    subtitle: 'Sign typed private balance assertion',
+    icon: FileText,
   },
   {
-    id: 'preparing_witness',
-    title: '2. Witness Assembly',
-    subtitle: 'Prepare private circuit inputs',
-    icon: Binary,
+    id: 'verifying_witness',
+    title: '2. Witness Validation',
+    subtitle: 'Evaluate threshold constraints locally',
+    icon: ShieldCheck,
   },
   {
-    id: 'generating_zk_proof',
-    title: '3. Local Proof Server',
+    id: 'generating_snark',
+    title: '3. Midnight ZK Circuit',
     subtitle: 'Generate ZK-SNARK circuit proof',
-    icon: Cpu,
+    icon: Code,
   },
   {
-    id: 'settling_midnight_ledger',
-    title: '4. Midnight Settlement',
-    subtitle: 'Record nullifier to ledger',
-    icon: Database,
+    id: 'settling_ledger',
+    title: '4. Ledger Settlement',
+    subtitle: 'Record nullifier to Midnight ledger',
+    icon: Lock,
   },
   {
     id: 'relaying_cross_chain',
     title: '5. Cross-Chain Relay',
-    subtitle: 'VIA Labs dispatch to Base',
-    icon: ArrowRightLeft,
+    subtitle: 'VIA Labs dispatch to Base Sepolia',
+    icon: Zap,
   },
 ];
 
@@ -65,9 +66,9 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
   const getStepStatus = (stepId: ProvingPipelineStep) => {
     const stepOrder: ProvingPipelineStep[] = [
       'signing_assertion',
-      'preparing_witness',
-      'generating_zk_proof',
-      'settling_midnight_ledger',
+      'verifying_witness',
+      'generating_snark',
+      'settling_ledger',
       'relaying_cross_chain',
       'completed',
     ];
@@ -82,30 +83,30 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
   };
 
   return (
-    <div className="glass-panel p-6 border border-cyan-500/20 shadow-glow-cyan bg-surface/60 my-6">
+    <Card className="border-slate-800 bg-slate-950/80 p-6 my-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <h3 className="text-sm font-bold text-white font-mono flex items-center space-x-2">
+            <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
             <span>Zero-Knowledge Proof Progression Pipeline</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Real-time client-side cryptographic proving & cross-chain settlement pipeline
+            Real-time client-side cryptographic proving & cross-chain settlement
           </p>
         </div>
 
         <div className="text-right">
-          <span className="font-mono text-sm font-bold text-cyan-300">
+          <span className="font-mono text-sm font-bold text-cyan-400">
             {progressPercent}%
           </span>
-          <span className="text-[10px] text-slate-500 block font-mono">COMPLETION</span>
+          <span className="text-[10px] text-slate-500 block font-mono">PROGRESS</span>
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="w-full h-2 bg-surface-border rounded-full overflow-hidden mb-6 p-0.5">
+      <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
         <div
-          className="h-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500 rounded-full transition-all duration-500 shadow-glow-cyan"
+          className="h-full bg-cyan-400 rounded-full transition-all duration-300"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
@@ -119,38 +120,38 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
           return (
             <div
               key={stage.id}
-              className={`p-3.5 rounded-xl border transition-all duration-300 relative overflow-hidden ${
+              className={`p-3 rounded-lg border transition-all ${
                 status === 'active'
-                  ? 'bg-gradient-to-b from-cyan-500/15 to-indigo-500/10 border-cyan-400/60 shadow-glow-cyan scale-[1.02]'
+                  ? 'bg-slate-900 border-cyan-400 text-white'
                   : status === 'completed'
-                  ? 'bg-surface-subtle/80 border-emerald-500/40 text-emerald-300'
+                  ? 'bg-slate-900/60 border-slate-700 text-slate-300'
                   : status === 'error'
-                  ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
-                  : 'bg-surface/40 border-surface-border/60 text-slate-500 opacity-60'
+                  ? 'bg-rose-950/30 border-rose-500 text-rose-300'
+                  : 'bg-slate-950/40 border-slate-800/60 text-slate-500 opacity-50'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                  className={`w-7 h-7 rounded flex items-center justify-center ${
                     status === 'active'
-                      ? 'bg-cyan-500/20 text-cyan-300'
+                      ? 'bg-cyan-950 text-cyan-400 border border-cyan-500/40'
                       : status === 'completed'
-                      ? 'bg-emerald-500/20 text-emerald-400'
-                      : 'bg-surface-border/40 text-slate-400'
+                      ? 'bg-slate-800 text-cyan-400'
+                      : 'bg-slate-900 text-slate-500'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" />
                 </div>
 
                 <div>
                   {status === 'active' && (
-                    <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
                   )}
                   {status === 'completed' && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400" />
                   )}
                   {status === 'error' && (
-                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
                   )}
                 </div>
               </div>
@@ -161,17 +162,13 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
               <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-2 leading-snug">
                 {stage.subtitle}
               </p>
-
-              {status === 'active' && (
-                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-cyan-400 animate-pulse" />
-              )}
             </div>
           );
         })}
       </div>
 
       {/* Live Status Message Card */}
-      <div className="mt-4 p-3 rounded-xl bg-surface-subtle/90 border border-surface-border flex items-center space-x-3">
+      <div className="mt-4 p-3 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center space-x-3">
         <div className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></div>
         <p className="text-xs font-mono text-slate-300 flex-1 truncate">
           <span className="text-slate-500">STATUS:</span> {statusMessage}
@@ -179,11 +176,11 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
       </div>
 
       {errorMessage && (
-        <div className="mt-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center space-x-3 text-rose-300 text-xs">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="mt-3 p-3 rounded-lg bg-rose-950/40 border border-rose-500/40 flex items-center space-x-3 text-rose-300 text-xs">
+          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
-    </div>
+    </Card>
   );
 };

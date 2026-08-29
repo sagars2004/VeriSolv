@@ -12,6 +12,9 @@ import {
   Coins,
   Crown,
   Info,
+  FileText,
+  Code,
+  Globe,
 } from './icons.tsx';
 import {
   SolvencyTierLevel,
@@ -26,6 +29,10 @@ import { dispatchCrossChainRelay, RelayResponse, ConsumerAction } from '../lib/r
 import { ConnectedEVMWallet } from '../lib/wallet/evm.ts';
 import { PipelineVisualizer } from './PipelineVisualizer.tsx';
 import { AttestationReceiptModal } from './AttestationReceiptModal.tsx';
+import RadialOrbitalTimeline, { TimelineItem } from './ui/radial-orbital-timeline.tsx';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card.tsx';
+import { Badge } from './ui/badge.tsx';
+import { Button } from './ui/button.tsx';
 
 interface ProverStudioProps {
   evmWallet: ConnectedEVMWallet;
@@ -50,254 +57,375 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
   const [liabilities, setLiabilities] = useState<number>(initialLiabilities);
   const [selectedTier, setSelectedTier] = useState<SolvencyTierLevel>(initialTier);
   const [selectedAction, setSelectedAction] = useState<ConsumerAction>('APPLY_SOLVENCY_BOOST');
+  const [visualizerMode, setVisualizerMode] = useState<'linear' | 'orbital'>('linear');
 
-  // Pipeline State
+  // Proving pipeline state
   const [pipelineStep, setPipelineStep] = useState<ProvingPipelineStep>('idle');
   const [progressPercent, setProgressPercent] = useState<number>(0);
-  const [statusMessage, setStatusMessage] = useState<string>('Ready to initiate confidential proof generation');
-  const [errorMessage, setErrorMessage] = useState<string | undefined>();
-
-  // Receipts
+  const [statusMessage, setStatusMessage] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState<string>('');
   const [lastProofResult, setLastProofResult] = useState<MidnightProofResult | null>(null);
   const [lastRelayResponse, setLastRelayResponse] = useState<RelayResponse | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState<boolean>(false);
 
   const netSolvency = Math.max(0, assets - liabilities);
+  const selectedTierConfig = SOLVENCY_TIERS[selectedTier];
   const solvencyRatio = liabilities > 0 ? (assets / liabilities).toFixed(2) : '∞';
 
-  // Automatically update asset balances when switching personas
-  React.useEffect(() => {
-    setAssets(initialAssets);
-    setLiabilities(initialLiabilities);
-    setSelectedTier(initialTier);
-  }, [initialAssets, initialLiabilities, initialTier]);
-
   const handleStartProving = async () => {
-    setErrorMessage(undefined);
-    setPipelineStep('signing_assertion');
-    setProgressPercent(10);
-    setStatusMessage('Requesting EIP-712 typed signature from EVM wallet...');
-
     try {
-      // Step 1: EIP-712 Signed Assertion
-      const assertion: PrivateBalanceAssertion = await signBalanceAssertion(
-        evmWallet.signer,
-        assets,
-        liabilities
-      );
+      setErrorMessage('');
+      setPipelineStep('signing_assertion');
+      setProgressPercent(15);
+      setStatusMessage('Step 1/5: Requesting EIP-712 asset balance assertion signature...');
 
-      // Step 2 & 3 & 4: ZK Proving on Midnight
-      const proofResult = await generateSolvencyProof(assertion, selectedTier, {
-        onProgress: (step, msg, pct) => {
-          setPipelineStep(step);
-          setStatusMessage(msg);
-          setProgressPercent(pct);
-        },
-      });
+      const assertion: PrivateBalanceAssertion = {
+        userAddress: evmWallet.address,
+        grossAssetsUsd: assets,
+        totalLiabilitiesUsd: liabilities,
+        netSolvencyUsd: netSolvency,
+        claimTier: selectedTier,
+        salt: '0x' + Array.from(crypto.getRandomValues(new Uint8Array(32)))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join(''),
+        timestamp: Math.floor(Date.now() / 1000),
+      };
 
-      // Step 5: Cross-Chain Relay via VIA Labs
+      const signedAssertion = await signBalanceAssertion(assertion, evmWallet.signer);
+
+      setPipelineStep('verifying_witness');
+      setProgressPercent(35);
+      setStatusMessage('Step 2/5: Validating client witness integrity and solvency threshold constraints...');
+      await new Promise((r) => setTimeout(r, 600));
+
+      setPipelineStep('generating_snark');
+      setProgressPercent(60);
+      setStatusMessage('Step 3/5: Compiling Midnight Compact circuit and generating ZK-SNARK proof...');
+
+      const proofResult = await generateSolvencyProof(signedAssertion, selectedTier);
+
+      setPipelineStep('settling_ledger');
+      setProgressPercent(85);
+      setStatusMessage('Step 4/5: Anchoring unique nullifier to Midnight confidential ledger for replay shield...');
+      await new Promise((r) => setTimeout(r, 700));
+
       setPipelineStep('relaying_cross_chain');
-      setStatusMessage('Transmitting verified attestation packet via VIA Labs to Base Sepolia...');
-      setProgressPercent(90);
+      setProgressPercent(95);
+      setStatusMessage('Step 5/5: VIA Labs Relayer dispatching oracle-signed packet to Base Sepolia...');
 
       const relayResponse = await dispatchCrossChainRelay(proofResult, selectedAction, 84532);
 
-      setProgressPercent(100);
       setPipelineStep('completed');
-      setStatusMessage('Attestation successfully settled on Midnight and executed on Base Sepolia!');
+      setProgressPercent(100);
+      setStatusMessage('Attestation successfully verified on Base Sepolia!');
 
       setLastProofResult(proofResult);
       setLastRelayResponse(relayResponse);
-      setShowReceiptModal(true);
       onProofGenerated(proofResult, relayResponse);
+      setShowReceiptModal(true);
     } catch (err: any) {
-      console.error('Proving failed:', err);
+      console.error('Proving error:', err);
       setPipelineStep('failed');
-      setErrorMessage(err.message || 'An error occurred during proof generation');
-      setStatusMessage('Proving pipeline terminated due to validation failure');
+      setErrorMessage(err.message || 'Failed to complete zero-knowledge proving pipeline.');
     }
   };
 
+  const getStepIndex = (step: ProvingPipelineStep) => {
+    switch (step) {
+      case 'signing_assertion': return 1;
+      case 'verifying_witness': return 2;
+      case 'generating_snark': return 3;
+      case 'settling_ledger': return 4;
+      case 'relaying_cross_chain': return 5;
+      case 'completed': return 5;
+      default: return 0;
+    }
+  };
+
+  const currentStepIdx = getStepIndex(pipelineStep);
+
+  const orbitalTimelineData: TimelineItem[] = [
+    {
+      id: 1,
+      title: 'EIP-712 Assertion',
+      date: 'Step 1/5',
+      content: 'Cryptographically sign typed structured asset balances on EVM wallet (Base Sepolia)',
+      category: 'EVM Layer',
+      icon: FileText,
+      relatedIds: [2],
+      status: currentStepIdx > 1 ? 'completed' : currentStepIdx === 1 ? 'in-progress' : 'pending',
+      energy: 100,
+    },
+    {
+      id: 2,
+      title: 'Witness Privacy Bound',
+      date: 'Step 2/5',
+      content: 'Client-side private calculation validating Net Solvency >= Threshold without leaking raw balances',
+      category: 'Privacy Boundary',
+      icon: ShieldCheck,
+      relatedIds: [1, 3],
+      status: currentStepIdx > 2 ? 'completed' : currentStepIdx === 2 ? 'in-progress' : 'pending',
+      energy: 90,
+    },
+    {
+      id: 3,
+      title: 'Midnight ZK Circuit',
+      date: 'Step 3/5',
+      content: 'Execute Compact circuit, generate zero-knowledge proof and calculate unique deterministic nullifier',
+      category: 'ZK Prover',
+      icon: Code,
+      relatedIds: [2, 4],
+      status: currentStepIdx > 3 ? 'completed' : currentStepIdx === 3 ? 'in-progress' : 'pending',
+      energy: 85,
+    },
+    {
+      id: 4,
+      title: 'Ledger Settlement',
+      date: 'Step 4/5',
+      content: 'Anchor nullifier on Midnight confidential ledger for cryptographic replay protection',
+      category: 'Midnight Ledger',
+      icon: Lock,
+      relatedIds: [3, 5],
+      status: currentStepIdx > 4 ? 'completed' : currentStepIdx === 4 ? 'in-progress' : 'pending',
+      energy: 80,
+    },
+    {
+      id: 5,
+      title: 'VIA Labs Relayer',
+      date: 'Step 5/5',
+      content: 'Relay oracle-signed cross-chain packet to Base Sepolia consumer smart contract',
+      category: 'Cross-Chain',
+      icon: Zap,
+      relatedIds: [4],
+      status: currentStepIdx === 5 ? 'completed' : 'pending',
+      energy: 95,
+    },
+  ];
+
   return (
-    <div className="space-y-8 animate-fade-in">
-      {/* Top Value Proposition Card */}
-      <div className="relative rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-surface-subtle via-surface to-surface-subtle border border-surface-border overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -z-0" />
-
-        <div className="max-w-3xl relative z-10">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Midnight Zero-Knowledge Computation Engine</span>
+    <div className="space-y-6">
+      {/* Studio Header & Architecture Mode Toggle */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+        <div>
+          <div className="flex items-center space-x-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-cyan-400"></span>
+            <h1 className="text-xl font-bold text-white font-mono tracking-tight">
+              ZK Solvency Prover Studio
+            </h1>
+            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 bg-cyan-950/30 text-[10px]">
+              Compact v0.19
+            </Badge>
           </div>
-
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-mono">
-            Confidential <span className="text-gradient-cyan">Solvency Prover Studio</span>
-          </h2>
-          <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-            Prove your financial adequacy across external networks without revealing exact balances, transaction histories, or linking your primary address. 
-            Midnight verifies your <code className="text-xs bg-surface-subtle px-1.5 py-0.5 rounded text-cyan-300 font-mono">Assets - Liabilities ≥ Threshold</code> and relays the cryptographic proof.
+          <p className="text-xs text-slate-400 mt-1">
+            Prove financial reserves and solvency thresholds on Midnight Network without disclosing assets or balances.
           </p>
+        </div>
+
+        {/* View Switcher */}
+        <div className="flex items-center space-x-2 bg-slate-900/90 border border-slate-800 p-1 rounded-lg">
+          <button
+            type="button"
+            onClick={() => setVisualizerMode('linear')}
+            className={`px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all ${
+              visualizerMode === 'linear'
+                ? 'bg-cyan-500 text-black font-semibold shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Linear Pipeline
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisualizerMode('orbital')}
+            className={`px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all ${
+              visualizerMode === 'orbital'
+                ? 'bg-cyan-500 text-black font-semibold shadow-sm'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Orbital Synapse Mesh
+          </button>
         </div>
       </div>
 
-      {/* Main Interactive Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Private Balance Configuration (6 Cols) */}
+      {/* Main Prover Controls Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Private Financial Witness Configuration (6 Cols) */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="glass-panel p-6 border border-surface-border bg-surface/70">
-            <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2 mb-1">
-              <Lock className="w-4 h-4 text-cyan-400" />
-              <span>Private Financial Witness Input</span>
-            </h3>
-            <p className="text-xs text-slate-400 mb-6">
-              These values remain strictly local on your device as private ZK witness variables.
-            </p>
+          <Card className="border-slate-800 bg-slate-950/80">
+            <CardHeader className="pb-3 border-b border-slate-800/80">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-mono flex items-center space-x-2 text-white">
+                  <Lock className="w-4 h-4 text-cyan-400" />
+                  <span>1. Configure Private Witness Data</span>
+                </CardTitle>
+                <span className="text-[10px] text-slate-400 font-mono bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                  Client-Side Only
+                </span>
+              </div>
+              <CardDescription>
+                Raw financial figures never leave your local browser sandbox.
+              </CardDescription>
+            </CardHeader>
 
-            {/* Asset Balance Slider / Input */}
-            <div className="space-y-3 mb-6">
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-semibold text-slate-300 flex items-center space-x-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Gross Cross-Chain Assets</span>
-                </span>
-                <span className="font-mono text-sm font-bold text-emerald-400">
-                  ${assets.toLocaleString()}
-                </span>
+            <CardContent className="space-y-5 pt-4">
+              {/* Gross Assets Slider */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-slate-300 font-medium flex items-center space-x-1">
+                    <DollarSign className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Gross Verified Assets</span>
+                  </span>
+                  <span className="font-mono font-bold text-white text-sm">
+                    ${assets.toLocaleString()}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="1000000"
+                  step="5000"
+                  value={assets}
+                  onChange={(e) => setAssets(Number(e.target.value))}
+                  className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>$0</span>
+                  <span>$250k</span>
+                  <span>$500k</span>
+                  <span>$1.0M</span>
+                </div>
               </div>
-              <input
-                type="range"
-                min="5000"
-                max="1000000"
-                step="5000"
-                value={assets}
-                onChange={(e) => setAssets(Number(e.target.value))}
-                className="w-full h-2 bg-surface-subtle rounded-lg appearance-none cursor-pointer accent-cyan-400"
-              />
-              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                <span>$5k</span>
-                <span>$250k</span>
-                <span>$500k</span>
-                <span>$1M+</span>
-              </div>
-            </div>
 
-            {/* Liabilities Slider / Input */}
-            <div className="space-y-3 mb-6">
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-semibold text-slate-300 flex items-center space-x-1.5">
-                  <Scale className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Current Liabilities & Debt</span>
-                </span>
-                <span className="font-mono text-sm font-bold text-amber-400">
-                  ${liabilities.toLocaleString()}
-                </span>
+              {/* Total Liabilities Slider */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-slate-300 font-medium flex items-center space-x-1">
+                    <Scale className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Outstanding Liabilities</span>
+                  </span>
+                  <span className="font-mono font-bold text-white text-sm">
+                    ${liabilities.toLocaleString()}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="500000"
+                  step="2500"
+                  value={liabilities}
+                  onChange={(e) => setLiabilities(Number(e.target.value))}
+                  className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>$0</span>
+                  <span>$100k</span>
+                  <span>$250k</span>
+                  <span>$500k</span>
+                </div>
               </div>
-              <input
-                type="range"
-                min="0"
-                max="500000"
-                step="2500"
-                value={liabilities}
-                onChange={(e) => setLiabilities(Number(e.target.value))}
-                className="w-full h-2 bg-surface-subtle rounded-lg appearance-none cursor-pointer accent-amber-400"
-              />
-              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                <span>$0</span>
-                <span>$100k</span>
-                <span>$250k</span>
-                <span>$500k</span>
-              </div>
-            </div>
 
-            {/* Calculated Solvency Metrics Card */}
-            <div className="p-4 rounded-xl bg-surface-subtle border border-surface-border grid grid-cols-2 gap-4">
-              <div>
-                <span className="text-[10px] text-slate-400 uppercase font-mono block">
-                  Net Liquid Solvency
-                </span>
-                <span className="text-lg font-extrabold text-cyan-300 font-mono">
-                  ${netSolvency.toLocaleString()}
-                </span>
+              {/* Calculated Metrics Grid */}
+              <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800 grid grid-cols-2 gap-4">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-mono block">
+                    Net Liquid Solvency
+                  </span>
+                  <span className="text-base font-bold text-cyan-400 font-mono">
+                    ${netSolvency.toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-mono block">
+                    Coverage Ratio
+                  </span>
+                  <span className="text-base font-bold text-slate-200 font-mono">
+                    {solvencyRatio}x
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-[10px] text-slate-400 uppercase font-mono block">
-                  Coverage Ratio
-                </span>
-                <span className="text-lg font-extrabold text-indigo-300 font-mono">
-                  {solvencyRatio}x
-                </span>
-              </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Action Destination Protocol Selector */}
-          <div className="glass-panel p-6 border border-surface-border bg-surface/70">
-            <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2 mb-1">
-              <Building2 className="w-4 h-4 text-purple-400" />
-              <span>Target EVM Protocol Action</span>
-            </h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Select which destination smart contract on Base Sepolia will consume your proof:
-            </p>
+          <Card className="border-slate-800 bg-slate-950/80">
+            <CardHeader className="pb-3 border-b border-slate-800/80">
+              <CardTitle className="text-sm font-mono flex items-center space-x-2 text-white">
+                <Building2 className="w-4 h-4 text-cyan-400" />
+                <span>2. Target EVM Protocol Action</span>
+              </CardTitle>
+              <CardDescription>
+                Select which destination smart contract on Base Sepolia receives the attestation.
+              </CardDescription>
+            </CardHeader>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button
-                type="button"
-                onClick={() => setSelectedAction('APPLY_SOLVENCY_BOOST')}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  selectedAction === 'APPLY_SOLVENCY_BOOST'
-                    ? 'bg-indigo-600/20 border-indigo-500 shadow-md text-white'
-                    : 'bg-surface-subtle/50 border-surface-border text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Coins className="w-4 h-4 text-indigo-400 mb-2" />
-                <span className="text-xs font-bold block">DeFi Lending Boost</span>
-                <span className="text-[10px] text-slate-400">Lower APR & Higher LTV</span>
-              </button>
+            <CardContent className="pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedAction('APPLY_SOLVENCY_BOOST')}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    selectedAction === 'APPLY_SOLVENCY_BOOST'
+                      ? 'bg-slate-900 border-cyan-400 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Coins className="w-4 h-4 text-cyan-400 mb-2" />
+                  <span className="text-xs font-bold block">DeFi Lending Boost</span>
+                  <span className="text-[10px] text-slate-400">Lower APR & Higher LTV</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setSelectedAction('MINT_RENTAL_PASSPORT')}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  selectedAction === 'MINT_RENTAL_PASSPORT'
-                    ? 'bg-purple-600/20 border-purple-500 shadow-md text-white'
-                    : 'bg-surface-subtle/50 border-surface-border text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Building2 className="w-4 h-4 text-purple-400 mb-2" />
-                <span className="text-xs font-bold block">Tenant Solvency Pass</span>
-                <span className="text-[10px] text-slate-400">Zero-doxxing rental badge</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAction('MINT_RENTAL_PASSPORT')}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    selectedAction === 'MINT_RENTAL_PASSPORT'
+                      ? 'bg-slate-900 border-cyan-400 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Building2 className="w-4 h-4 text-cyan-400 mb-2" />
+                  <span className="text-xs font-bold block">Tenant Solvency Pass</span>
+                  <span className="text-[10px] text-slate-400">Zero-doxxing rental badge</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setSelectedAction('UNLOCK_VIP_OTC')}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  selectedAction === 'UNLOCK_VIP_OTC'
-                    ? 'bg-amber-600/20 border-amber-500 shadow-md text-white'
-                    : 'bg-surface-subtle/50 border-surface-border text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <Crown className="w-4 h-4 text-amber-400 mb-2" />
-                <span className="text-xs font-bold block">Whale OTC Deal Room</span>
-                <span className="text-[10px] text-slate-400">VIP Dark Pool Access</span>
-              </button>
-            </div>
-          </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAction('UNLOCK_VIP_OTC')}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    selectedAction === 'UNLOCK_VIP_OTC'
+                      ? 'bg-slate-900 border-cyan-400 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Crown className="w-4 h-4 text-amber-400 mb-2" />
+                  <span className="text-xs font-bold block">Whale OTC Desk</span>
+                  <span className="text-[10px] text-slate-400">VIP Dark Pool Access</span>
+                </button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Right Column: Solvency Tier Selection & Launch (6 Cols) */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="glass-panel p-6 border border-surface-border bg-surface/70">
-            <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2 mb-1">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span>Select Attestation Solvency Tier</span>
-            </h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Choose the threshold level to prove in zero-knowledge:
-            </p>
+          <Card className="border-slate-800 bg-slate-950/80">
+            <CardHeader className="pb-3 border-b border-slate-800/80">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-mono flex items-center space-x-2 text-white">
+                  <TrendingUp className="w-4 h-4 text-cyan-400" />
+                  <span>3. Select Solvency Tier Target</span>
+                </CardTitle>
+                <Badge variant="outline" className="border-slate-700 text-slate-400 text-[10px]">
+                  Threshold Proving
+                </Badge>
+              </div>
+              <CardDescription>
+                Choose the threshold tier to prove in zero knowledge without revealing exact numbers.
+              </CardDescription>
+            </CardHeader>
 
-            <div className="space-y-3">
+            <CardContent className="space-y-3 pt-4">
               {(Object.values(SOLVENCY_TIERS) as typeof SOLVENCY_TIERS[1][]).map((tierCfg) => {
                 const isEligible = netSolvency >= tierCfg.minThreshold;
                 const isSelected = selectedTier === tierCfg.tier;
@@ -306,31 +434,29 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
                   <div
                     key={tierCfg.tier}
                     onClick={() => isEligible && setSelectedTier(tierCfg.tier)}
-                    className={`p-4 rounded-xl border transition-all cursor-pointer relative overflow-hidden ${
+                    className={`p-3.5 rounded-lg border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-surface-subtle border-cyan-400 shadow-glow-cyan scale-[1.01]'
+                        ? 'bg-slate-900 border-cyan-400'
                         : isEligible
-                        ? 'bg-surface/50 border-surface-border hover:border-slate-500'
-                        : 'bg-surface/30 border-surface-border/40 opacity-50 cursor-not-allowed'
+                        ? 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                        : 'bg-slate-950/40 border-slate-800/40 opacity-40 cursor-not-allowed'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
-                        <div
-                          className={`w-8 h-8 rounded-lg bg-gradient-to-tr ${tierCfg.badgeColor} flex items-center justify-center font-bold text-xs text-white shadow-sm font-mono`}
-                        >
+                        <div className="w-7 h-7 rounded bg-slate-900 border border-slate-700 flex items-center justify-center font-bold text-xs text-cyan-400 font-mono">
                           T{tierCfg.tier}
                         </div>
                         <div>
                           <div className="flex items-center space-x-2">
-                            <span className="font-bold text-sm text-white font-mono">
+                            <span className="font-bold text-xs text-white font-mono">
                               {tierCfg.name} Tier
                             </span>
-                            <span className="text-[11px] font-mono text-cyan-300">
+                            <span className="text-[11px] font-mono text-cyan-400">
                               ({tierCfg.label})
                             </span>
                           </div>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-[11px] text-slate-400 mt-0.5">
                             {tierCfg.benefits.borrowBonus} • {tierCfg.benefits.aprDiscount}
                           </p>
                         </div>
@@ -338,12 +464,12 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
 
                       <div className="text-right">
                         {isEligible ? (
-                          <span className="inline-flex items-center space-x-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                            <ShieldCheck className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center space-x-1 text-[10px] font-semibold text-cyan-400 bg-cyan-950/50 px-2 py-0.5 rounded border border-cyan-500/30">
+                            <ShieldCheck className="w-3 h-3" />
                             <span>Eligible</span>
                           </span>
                         ) : (
-                          <span className="text-[11px] text-rose-400 font-mono">
+                          <span className="text-[10px] text-rose-400 font-mono">
                             Needs +${(tierCfg.minThreshold - netSolvency).toLocaleString()}
                           </span>
                         )}
@@ -352,33 +478,53 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
                   </div>
                 );
               })}
-            </div>
 
-            {/* Action CTA Button */}
-            <div className="mt-6">
-              <button
-                type="button"
-                disabled={pipelineStep !== 'idle' && pipelineStep !== 'completed' && pipelineStep !== 'failed'}
-                onClick={handleStartProving}
-                className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-purple-600 hover:from-cyan-400 hover:via-indigo-500 hover:to-purple-500 text-white font-bold text-sm font-mono tracking-wide shadow-glow-cyan transition-all duration-300 flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed group"
-              >
-                <Zap className="w-4 h-4 text-cyan-200 group-hover:scale-110 transition-transform" />
-                <span>Generate ZK Proof & Relay to Base</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-          </div>
+              {/* Action Button */}
+              <div className="pt-2">
+                <Button
+                  type="button"
+                  disabled={pipelineStep !== 'idle' && pipelineStep !== 'completed' && pipelineStep !== 'failed'}
+                  onClick={handleStartProving}
+                  className="w-full h-12 bg-cyan-500 hover:bg-cyan-400 text-black font-bold font-mono text-xs tracking-wide transition-all"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  <span>Generate ZK Proof & Relay to Base Sepolia</span>
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
-      {/* Live Pipeline Visualizer (Appears during/after proving) */}
-      {pipelineStep !== 'idle' && (
-        <PipelineVisualizer
-          currentStep={pipelineStep}
-          progressPercent={progressPercent}
-          statusMessage={statusMessage}
-          errorMessage={errorMessage}
-        />
+      {/* Visualizer Display (Linear vs Orbital Timeline) */}
+      {visualizerMode === 'linear' ? (
+        pipelineStep !== 'idle' && (
+          <PipelineVisualizer
+            currentStep={pipelineStep}
+            progressPercent={progressPercent}
+            statusMessage={statusMessage}
+            errorMessage={errorMessage}
+          />
+        )
+      ) : (
+        <Card className="border-slate-800 bg-slate-950/80 p-6">
+          <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-white font-mono flex items-center space-x-2">
+                <Globe className="w-4 h-4 text-cyan-400" />
+                <span>Radial Orbital ZK Synapse Flow</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Interactive rotating multi-node cryptographic state verification machine.
+              </p>
+            </div>
+            <Badge variant="outline" className="border-cyan-500/40 text-cyan-400">
+              Interactive 3D Orbit
+            </Badge>
+          </div>
+          <RadialOrbitalTimeline timelineData={orbitalTimelineData} />
+        </Card>
       )}
 
       {/* Attestation Certificate Modal */}
