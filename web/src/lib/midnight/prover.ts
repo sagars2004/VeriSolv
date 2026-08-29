@@ -38,6 +38,11 @@ export function computeNullifier(
   );
 }
 
+const delay = (ms: number) =>
+  typeof process !== 'undefined' && process.env?.NODE_ENV === 'test'
+    ? Promise.resolve()
+    : new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Executes the complete Zero-Knowledge Solvency Proving Pipeline
  */
@@ -51,7 +56,7 @@ export async function generateSolvencyProof(
 
   // Stage 1: Validate Witness Integrity
   onProgress('preparing_witness', 'Validating private financial assertion & EIP-712 signature...', 20);
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  await delay(600);
 
   if (assertion.balanceUsd < assertion.liabilitiesUsd) {
     throw new Error('Witness assertion failed: Liabilities exceed total assets');
@@ -76,7 +81,7 @@ export async function generateSolvencyProof(
     'Executing Compact circuit constraints & computing ZK-SNARK proof on local Proof Server...',
     50
   );
-  await new Promise((resolve) => setTimeout(resolve, 1400));
+  await delay(1400);
 
   // Synthesize realistic 256-byte Groth16 / Plonk proof payload
   const zkProofBytes = `0x${Array.from({ length: 256 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
@@ -87,7 +92,7 @@ export async function generateSolvencyProof(
     'Publishing anonymous nullifier commitment to Midnight preprod ledger state...',
     80
   );
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await delay(1000);
 
   // Record on public ledger
   recordedNullifiers.add(nullifier);

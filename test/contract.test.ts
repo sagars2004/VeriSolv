@@ -160,6 +160,7 @@ async function runContractTests() {
   }
 
   console.log('\n\x1b[32m✔ ALL COMPACT CONTRACT & CIRCUIT TESTS PASSED (4/4)!\x1b[0m\n');
+  process.exit(0);
 }
 
 runContractTests().catch((err) => {

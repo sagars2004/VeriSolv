@@ -68,6 +68,7 @@ async function runProverTests() {
   }
 
   console.log('\n\x1b[32m✔ ALL PROVER & WITNESS BRIDGE TESTS PASSED (5/5)!\x1b[0m\n');
+  process.exit(0);
 }
 
 runProverTests().catch((err) => {

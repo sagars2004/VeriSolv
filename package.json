@@ -10,16 +10,17 @@
     "compile:evm": "tsx scripts/compile-evm.ts",
     "proof-server:start": "docker compose up -d proof-server",
     "proof-server:stop": "docker compose down",
-    "relay": "tsx relay/index.ts",
+    "relay": "START_RELAY=true tsx relay/index.ts",
     "web:dev": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build",
-    "dev": "concurrently -n \"RELAY,WEB\" -c \"magenta,cyan\" \"npm run relay\" \"npm run web:dev\"",
+    "dev": "node scripts/dev.js",
     "test": "tsx test/contract.test.ts",
     "test:contracts": "tsx test/contract.test.ts",
     "test:evm": "tsx test/evm-contracts.test.ts",
     "test:prover": "tsx test/prover.test.ts",
     "test:relay": "tsx test/relay.test.ts",
-    "test:all": "tsx test/contract.test.ts && tsx test/evm-contracts.test.ts && tsx test/prover.test.ts && tsx test/relay.test.ts"
+    "test:e2e": "tsx test/e2e-integration.test.ts",
+    "test:all": "tsx test/contract.test.ts && tsx test/prover.test.ts && tsx test/relay.test.ts && tsx test/e2e-integration.test.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.16.0",

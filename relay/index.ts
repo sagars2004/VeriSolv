@@ -224,7 +224,7 @@ export function startRelayServer(port = RELAY_PORT) {
   return server;
 }
 
-// Auto-start when executed directly
-if (process.env.NODE_ENV !== 'test') {
+// Auto-start when executed with START_RELAY=true or directly
+if (process.env.START_RELAY === 'true') {
   startRelayServer();
 }
