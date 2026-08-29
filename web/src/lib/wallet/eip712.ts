@@ -1,4 +1,4 @@
-import { ethers } from 'ethers';
+import { ethers } from '../ethers.ts';
 import { PrivateBalanceAssertion } from '../../types/index.ts';
 
 export const EIP712_DOMAIN = {

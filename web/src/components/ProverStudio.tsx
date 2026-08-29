@@ -12,7 +12,7 @@ import {
   Coins,
   Crown,
   Info,
-} from 'lucide-react';
+} from './icons.tsx';
 import {
   SolvencyTierLevel,
   SOLVENCY_TIERS,

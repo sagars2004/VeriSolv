@@ -15,8 +15,7 @@ import {
   connectMidnightWallet,
 } from './lib/wallet/midnight.ts';
 import { MidnightProofResult, SolvencyTierLevel } from './types/index.ts';
-import { RelayResponse } from './lib/relay/client.ts';
-import { ExternalLink, BookOpen, ShieldCheck } from 'lucide-react';
+import { ExternalLink, BookOpen, ShieldCheck } from './components/icons.tsx';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'prover' | 'protocol' | 'inspector'>('prover');

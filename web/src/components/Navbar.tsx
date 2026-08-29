@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Zap, ArrowRightLeft, Eye, ExternalLink, Shield } from 'lucide-react';
+import { ShieldCheck, Zap, ArrowRightLeft, Eye, ExternalLink, Shield } from './icons.tsx';
 
 interface NavbarProps {
   activeTab: 'prover' | 'protocol' | 'inspector';

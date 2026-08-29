@@ -13,7 +13,7 @@ import {
   Users,
   BadgeDollarSign,
   Key,
-} from 'lucide-react';
+} from './icons.tsx';
 import { MidnightProofResult, SOLVENCY_TIERS } from '../types/index.ts';
 import { RelayResponse } from '../lib/relay/client.ts';
 

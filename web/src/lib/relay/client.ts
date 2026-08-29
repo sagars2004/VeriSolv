@@ -1,4 +1,4 @@
-import { ethers } from 'ethers';
+import { ethers } from '../ethers.ts';
 import { MidnightProofResult, CrossChainRelayReceipt } from '../../types/index.ts';
 
 export type ConsumerAction = 'APPLY_SOLVENCY_BOOST' | 'MINT_RENTAL_PASSPORT' | 'UNLOCK_VIP_OTC';

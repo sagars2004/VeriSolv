@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wallet, Shield, CheckCircle2, UserCheck, ChevronDown } from 'lucide-react';
+import { Wallet, Shield, CheckCircle2, UserCheck, ChevronDown } from './icons.tsx';
 import { ConnectedEVMWallet, DEMO_PROVER_WALLETS } from '../lib/wallet/evm.ts';
 import { ConnectedMidnightWallet } from '../lib/wallet/midnight.ts';
 

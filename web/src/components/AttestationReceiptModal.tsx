@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import confetti from 'canvas-confetti';
+const confetti = typeof window !== 'undefined' && (window as any).confetti ? (window as any).confetti : () => {};
 import {
   ShieldCheck,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
   Sparkles,
   Lock,
   X,
-} from 'lucide-react';
+} from './icons.tsx';
 import { MidnightProofResult, SOLVENCY_TIERS } from '../types/index.ts';
 import { RelayResponse } from '../lib/relay/client.ts';
 

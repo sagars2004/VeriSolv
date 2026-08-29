@@ -11,7 +11,7 @@ import {
   ArrowRight,
   Sparkles,
   Info,
-} from 'lucide-react';
+} from './icons.tsx';
 import { MidnightProofResult, SOLVENCY_TIERS } from '../types/index.ts';
 
 interface PrivacyInspectorProps {
