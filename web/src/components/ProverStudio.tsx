@@ -29,7 +29,6 @@ import { dispatchCrossChainRelay, RelayResponse, ConsumerAction } from '../lib/r
 import { ConnectedEVMWallet } from '../lib/wallet/evm.ts';
 import { PipelineVisualizer } from './PipelineVisualizer.tsx';
 import { AttestationReceiptModal } from './AttestationReceiptModal.tsx';
-import RadialOrbitalTimeline, { TimelineItem } from './ui/radial-orbital-timeline.tsx';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card.tsx';
 import { Badge } from './ui/badge.tsx';
 import { Button } from './ui/button.tsx';
@@ -57,7 +56,6 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
   const [liabilities, setLiabilities] = useState<number>(initialLiabilities);
   const [selectedTier, setSelectedTier] = useState<SolvencyTierLevel>(initialTier);
   const [selectedAction, setSelectedAction] = useState<ConsumerAction>('APPLY_SOLVENCY_BOOST');
-  const [visualizerMode, setVisualizerMode] = useState<'linear' | 'orbital'>('linear');
 
   // Proving pipeline state
   const [pipelineStep, setPipelineStep] = useState<ProvingPipelineStep>('idle');
@@ -79,32 +77,24 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
       setProgressPercent(15);
       setStatusMessage('Step 1/5: Requesting EIP-712 asset balance assertion signature...');
 
-      const assertion: PrivateBalanceAssertion = {
-        userAddress: evmWallet.address,
-        grossAssetsUsd: assets,
-        totalLiabilitiesUsd: liabilities,
-        netSolvencyUsd: netSolvency,
-        claimTier: selectedTier,
-        salt: '0x' + Array.from(crypto.getRandomValues(new Uint8Array(32)))
-          .map((b) => b.toString(16).padStart(2, '0'))
-          .join(''),
-        timestamp: Math.floor(Date.now() / 1000),
-      };
+      const signedAssertion = await signBalanceAssertion(
+        evmWallet.signer,
+        assets,
+        liabilities
+      );
 
-      const signedAssertion = await signBalanceAssertion(assertion, evmWallet.signer);
-
-      setPipelineStep('verifying_witness');
+      setPipelineStep('preparing_witness');
       setProgressPercent(35);
       setStatusMessage('Step 2/5: Validating client witness integrity and solvency threshold constraints...');
       await new Promise((r) => setTimeout(r, 600));
 
-      setPipelineStep('generating_snark');
+      setPipelineStep('generating_zk_proof');
       setProgressPercent(60);
       setStatusMessage('Step 3/5: Compiling Midnight Compact circuit and generating ZK-SNARK proof...');
 
       const proofResult = await generateSolvencyProof(signedAssertion, selectedTier);
 
-      setPipelineStep('settling_ledger');
+      setPipelineStep('settling_midnight_ledger');
       setProgressPercent(85);
       setStatusMessage('Step 4/5: Anchoring unique nullifier to Midnight confidential ledger for replay shield...');
       await new Promise((r) => setTimeout(r, 700));
@@ -133,118 +123,32 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
   const getStepIndex = (step: ProvingPipelineStep) => {
     switch (step) {
       case 'signing_assertion': return 1;
-      case 'verifying_witness': return 2;
-      case 'generating_snark': return 3;
-      case 'settling_ledger': return 4;
+      case 'preparing_witness': return 2;
+      case 'generating_zk_proof': return 3;
+      case 'settling_midnight_ledger': return 4;
       case 'relaying_cross_chain': return 5;
       case 'completed': return 5;
       default: return 0;
     }
   };
 
-  const currentStepIdx = getStepIndex(pipelineStep);
-
-  const orbitalTimelineData: TimelineItem[] = [
-    {
-      id: 1,
-      title: 'EIP-712 Assertion',
-      date: 'Step 1/5',
-      content: 'Cryptographically sign typed structured asset balances on EVM wallet (Base Sepolia)',
-      category: 'EVM Layer',
-      icon: FileText,
-      relatedIds: [2],
-      status: currentStepIdx > 1 ? 'completed' : currentStepIdx === 1 ? 'in-progress' : 'pending',
-      energy: 100,
-    },
-    {
-      id: 2,
-      title: 'Witness Privacy Bound',
-      date: 'Step 2/5',
-      content: 'Client-side private calculation validating Net Solvency >= Threshold without leaking raw balances',
-      category: 'Privacy Boundary',
-      icon: ShieldCheck,
-      relatedIds: [1, 3],
-      status: currentStepIdx > 2 ? 'completed' : currentStepIdx === 2 ? 'in-progress' : 'pending',
-      energy: 90,
-    },
-    {
-      id: 3,
-      title: 'Midnight ZK Circuit',
-      date: 'Step 3/5',
-      content: 'Execute Compact circuit, generate zero-knowledge proof and calculate unique deterministic nullifier',
-      category: 'ZK Prover',
-      icon: Code,
-      relatedIds: [2, 4],
-      status: currentStepIdx > 3 ? 'completed' : currentStepIdx === 3 ? 'in-progress' : 'pending',
-      energy: 85,
-    },
-    {
-      id: 4,
-      title: 'Ledger Settlement',
-      date: 'Step 4/5',
-      content: 'Anchor nullifier on Midnight confidential ledger for cryptographic replay protection',
-      category: 'Midnight Ledger',
-      icon: Lock,
-      relatedIds: [3, 5],
-      status: currentStepIdx > 4 ? 'completed' : currentStepIdx === 4 ? 'in-progress' : 'pending',
-      energy: 80,
-    },
-    {
-      id: 5,
-      title: 'VIA Labs Relayer',
-      date: 'Step 5/5',
-      content: 'Relay oracle-signed cross-chain packet to Base Sepolia consumer smart contract',
-      category: 'Cross-Chain',
-      icon: Zap,
-      relatedIds: [4],
-      status: currentStepIdx === 5 ? 'completed' : 'pending',
-      energy: 95,
-    },
-  ];
-
   return (
     <div className="space-y-6">
-      {/* Studio Header & Architecture Mode Toggle */}
+      {/* Studio Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
         <div>
           <div className="flex items-center space-x-2">
             <span className="h-2.5 w-2.5 rounded-full bg-cyan-400"></span>
-            <h1 className="text-xl font-bold text-white font-mono tracking-tight">
+            <h1 className="text-xl font-bold text-white tracking-tight">
               ZK Solvency Prover Studio
             </h1>
-            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 bg-cyan-950/30 text-[10px]">
+            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 bg-cyan-950/30 text-[10px] font-mono">
               Compact v0.19
             </Badge>
           </div>
           <p className="text-xs text-slate-400 mt-1">
             Prove financial reserves and solvency thresholds on Midnight Network without disclosing assets or balances.
           </p>
-        </div>
-
-        {/* View Switcher */}
-        <div className="flex items-center space-x-2 bg-slate-900/90 border border-slate-800 p-1 rounded-lg">
-          <button
-            type="button"
-            onClick={() => setVisualizerMode('linear')}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all ${
-              visualizerMode === 'linear'
-                ? 'bg-cyan-500 text-black font-semibold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Linear Pipeline
-          </button>
-          <button
-            type="button"
-            onClick={() => setVisualizerMode('orbital')}
-            className={`px-3 py-1.5 rounded-md text-xs font-mono font-medium transition-all ${
-              visualizerMode === 'orbital'
-                ? 'bg-cyan-500 text-black font-semibold shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Orbital Synapse Mesh
-          </button>
         </div>
       </div>
 
@@ -485,11 +389,11 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
                   type="button"
                   disabled={pipelineStep !== 'idle' && pipelineStep !== 'completed' && pipelineStep !== 'failed'}
                   onClick={handleStartProving}
-                  className="w-full h-12 bg-cyan-500 hover:bg-cyan-400 text-black font-bold font-mono text-xs tracking-wide transition-all"
+                  className="w-full h-12 bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-black font-semibold text-sm rounded-lg tracking-wide shadow-lg shadow-cyan-500/15 transition-all flex items-center justify-center space-x-2 cursor-pointer"
                 >
-                  <Zap className="w-4 h-4 mr-2" />
+                  <Zap className="w-4 h-4 mr-1" />
                   <span>Generate ZK Proof & Relay to Base Sepolia</span>
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
               </div>
             </CardContent>
@@ -497,34 +401,14 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
         </div>
       </div>
 
-      {/* Visualizer Display (Linear vs Orbital Timeline) */}
-      {visualizerMode === 'linear' ? (
-        pipelineStep !== 'idle' && (
-          <PipelineVisualizer
-            currentStep={pipelineStep}
-            progressPercent={progressPercent}
-            statusMessage={statusMessage}
-            errorMessage={errorMessage}
-          />
-        )
-      ) : (
-        <Card className="border-slate-800 bg-slate-950/80 p-6">
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800">
-            <div>
-              <h3 className="text-sm font-bold text-white font-mono flex items-center space-x-2">
-                <Globe className="w-4 h-4 text-cyan-400" />
-                <span>Radial Orbital ZK Synapse Flow</span>
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Interactive rotating multi-node cryptographic state verification machine.
-              </p>
-            </div>
-            <Badge variant="outline" className="border-cyan-500/40 text-cyan-400">
-              Interactive 3D Orbit
-            </Badge>
-          </div>
-          <RadialOrbitalTimeline timelineData={orbitalTimelineData} />
-        </Card>
+      {/* Proving Pipeline Progression Visualizer */}
+      {pipelineStep !== 'idle' && (
+        <PipelineVisualizer
+          currentStep={pipelineStep}
+          progressPercent={progressPercent}
+          statusMessage={statusMessage}
+          errorMessage={errorMessage}
+        />
       )}
 
       {/* Attestation Certificate Modal */}

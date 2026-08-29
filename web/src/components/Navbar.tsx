@@ -39,13 +39,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Persona & Studio Switcher */}
+        {/* Tab Switcher */}
         <div className="flex items-center bg-slate-900/90 p-1 rounded-lg border border-slate-800">
           <button
             onClick={() => setActiveTab('prover')}
-            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-md text-xs font-semibold font-mono transition-all duration-150 ${
+            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
               activeTab === 'prover'
-                ? 'bg-cyan-500 text-black shadow-sm font-bold'
+                ? 'bg-cyan-500 text-black shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -55,9 +55,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={() => setActiveTab('protocol')}
-            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-md text-xs font-semibold font-mono transition-all duration-150 ${
+            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
               activeTab === 'protocol'
-                ? 'bg-cyan-500 text-black shadow-sm font-bold'
+                ? 'bg-cyan-500 text-black shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -67,9 +67,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={() => setActiveTab('inspector')}
-            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-md text-xs font-semibold font-mono transition-all duration-150 ${
+            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all duration-150 cursor-pointer ${
               activeTab === 'inspector'
-                ? 'bg-cyan-500 text-black shadow-sm font-bold'
+                ? 'bg-cyan-500 text-black shadow-sm'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >

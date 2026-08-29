@@ -4,12 +4,12 @@ import { WalletBar } from './components/WalletBar.tsx';
 import { ProverStudio } from './components/ProverStudio.tsx';
 import { ProtocolDashboard } from './components/ProtocolDashboard.tsx';
 import { PrivacyInspector } from './components/PrivacyInspector.tsx';
-import InteractiveSynapseNetwork from './components/ui/interactive-synapse-network.tsx';
 import {
   ConnectedEVMWallet,
   DEMO_PROVER_WALLETS,
   connectMetaMask,
   getDemoWallet,
+  listenToMetaMaskEvents,
 } from './lib/wallet/evm.ts';
 import {
   ConnectedMidnightWallet,
@@ -39,6 +39,22 @@ export default function App() {
     relay: RelayResponse;
   }[]>([]);
 
+  // Wire real MetaMask events
+  React.useEffect(() => {
+    const cleanup = listenToMetaMaskEvents(
+      async () => {
+        try {
+          const reconnected = await connectMetaMask();
+          setEvmWallet(reconnected);
+        } catch {}
+      },
+      (newChainId) => {
+        setEvmWallet((prev) => ({ ...prev, chainId: newChainId }));
+      }
+    );
+    return cleanup;
+  }, []);
+
   const currentPersona = DEMO_PROVER_WALLETS[selectedPersonaIndex] || DEMO_PROVER_WALLETS[0];
 
   const handleSelectPersona = (index: number) => {
@@ -46,9 +62,19 @@ export default function App() {
     setEvmWallet(getDemoWallet(index));
   };
 
-  const handleConnectMetaMask = async () => {
-    const connected = await connectMetaMask();
-    setEvmWallet(connected);
+  const handleConnectMetaMask = async (forcePrompt: boolean = false) => {
+    try {
+      const connected = await connectMetaMask(forcePrompt);
+      setEvmWallet(connected);
+    } catch (err: any) {
+      if (err.message && !err.message.includes('cancelled')) {
+        alert(err.message || 'Failed to connect MetaMask');
+      }
+    }
+  };
+
+  const handleDisconnectMetaMask = () => {
+    setEvmWallet(getDemoWallet(selectedPersonaIndex));
   };
 
   const handleConnectMidnight = async () => {
@@ -67,14 +93,12 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#070b12] text-slate-100 selection:bg-cyan-500/20 selection:text-cyan-300 flex flex-col overflow-x-hidden">
-      {/* Background Interactive Synapse Neural Mesh */}
-      <InteractiveSynapseNetwork
-        nodeColor="#00dcff"
-        pulseColor="#ffffff"
-        nodeCount={40}
-        connectionRadius={180}
-        trailOpacity={0.2}
-      />
+      {/* Sleek Ambient Background Aura */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-cyan-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-1/3 -left-40 w-[500px] h-[300px] bg-indigo-500/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-10 right-0 w-[450px] h-[300px] bg-cyan-500/5 rounded-full blur-3xl" />
+      </div>
 
       {/* Main UI Content Layer */}
       <div className="relative z-10 flex flex-col min-h-screen">
@@ -95,6 +119,7 @@ export default function App() {
             selectedPersonaIndex={selectedPersonaIndex}
             onSelectPersona={handleSelectPersona}
             onConnectMetaMask={handleConnectMetaMask}
+            onDisconnectMetaMask={handleDisconnectMetaMask}
             onConnectMidnight={handleConnectMidnight}
           />
 
@@ -129,21 +154,21 @@ export default function App() {
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-slate-800/80 bg-slate-950/80 backdrop-blur-md py-6 mt-auto">
+        <footer className="border-t border-slate-800/80 bg-slate-950/80 backdrop-blur-md py-5 mt-auto">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-2.5">
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
-              <span className="font-bold text-white font-mono">VeriSolv Engine</span>
-              <span>•</span>
-              <span className="text-slate-300">Midnight 48-Hour Hackathon (Cross-Chain Privacy)</span>
+              <span className="font-bold text-slate-100">VeriSolv Engine</span>
+              <span className="text-slate-600">•</span>
+              <span className="text-slate-400">Midnight Network Cross-Chain Zero-Knowledge Proofs</span>
             </div>
 
-            <div className="flex items-center space-x-6 text-slate-400">
+            <div className="flex items-center space-x-5 text-slate-400">
               <a
                 href="https://docs.midnight.network/"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-cyan-300 flex items-center space-x-1 transition-colors"
+                className="hover:text-cyan-300 flex items-center space-x-1.5 transition-colors"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Midnight Docs</span>
@@ -153,7 +178,7 @@ export default function App() {
                 href="https://midskills.sevryn.xyz/get-started"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-cyan-300 flex items-center space-x-1 transition-colors"
+                className="hover:text-cyan-300 flex items-center space-x-1.5 transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>MidSkills</span>

@@ -312,7 +312,7 @@ export default function RadialOrbitalTimeline({
                                   variant="outline"
                                   size="sm"
                                   className="flex items-center h-6 px-2 py-0 text-xs rounded border-slate-700 bg-slate-900/50 hover:bg-slate-800 text-slate-300 hover:text-white transition-all"
-                                  onClick={(e) => {
+                                  onClick={(e: React.MouseEvent) => {
                                     e.stopPropagation();
                                     toggleItem(relatedId);
                                   }}

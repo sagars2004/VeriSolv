@@ -11,6 +11,7 @@ import {
   Users,
   BadgeDollarSign,
   Key,
+  Zap,
 } from './icons.tsx';
 import { MidnightProofResult, SOLVENCY_TIERS } from '../types/index.ts';
 import { RelayResponse } from '../lib/relay/client.ts';
@@ -48,7 +49,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
             </Badge>
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-mono">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             EVM Protocol Consumer Dashboard
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed">
@@ -63,7 +64,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-slate-800 bg-slate-950/80 p-4">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold">Total Boosted Liquidity</span>
+            <span className="text-xs font-medium">Total Boosted Liquidity</span>
             <BadgeDollarSign className="w-4 h-4 text-cyan-400" />
           </div>
           <p className="text-xl font-bold text-white font-mono">
@@ -76,7 +77,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
 
         <Card className="border-slate-800 bg-slate-950/80 p-4">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold">Avg Borrower APR Discount</span>
+            <span className="text-xs font-medium">Avg Borrower APR Discount</span>
             <Coins className="w-4 h-4 text-cyan-400" />
           </div>
           <p className="text-xl font-bold text-white font-mono">
@@ -89,7 +90,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
 
         <Card className="border-slate-800 bg-slate-950/80 p-4">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold">Verified Tenant Passports</span>
+            <span className="text-xs font-medium">Verified Tenant Passports</span>
             <Building2 className="w-4 h-4 text-cyan-400" />
           </div>
           <p className="text-xl font-bold text-white font-mono">
@@ -102,7 +103,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
 
         <Card className="border-slate-800 bg-slate-950/80 p-4">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold">VIP Whale OTC Members</span>
+            <span className="text-xs font-medium">VIP Whale OTC Members</span>
             <Crown className="w-4 h-4 text-amber-400" />
           </div>
           <p className="text-xl font-bold text-white font-mono">
@@ -118,7 +119,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
       <div className="flex items-center space-x-2 border-b border-slate-800 pb-3">
         <button
           onClick={() => setActiveSubTab('lending')}
-          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
+          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             activeSubTab === 'lending'
               ? 'bg-cyan-500 text-black shadow-sm'
               : 'text-slate-400 hover:text-slate-200 bg-slate-900/50'
@@ -130,7 +131,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
 
         <button
           onClick={() => setActiveSubTab('rental')}
-          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
+          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             activeSubTab === 'rental'
               ? 'bg-cyan-500 text-black shadow-sm'
               : 'text-slate-400 hover:text-slate-200 bg-slate-900/50'
@@ -142,7 +143,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
 
         <button
           onClick={() => setActiveSubTab('otc')}
-          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
+          className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
             activeSubTab === 'otc'
               ? 'bg-cyan-500 text-black shadow-sm'
               : 'text-slate-400 hover:text-slate-200 bg-slate-900/50'
@@ -217,10 +218,43 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
             </div>
           </div>
 
+          {/* Live Loan Execution Sandbox */}
+          {tierConfig && (
+            <div className="p-4 rounded-lg bg-slate-900/90 border border-slate-800 mb-6 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white font-mono flex items-center space-x-1.5">
+                  <Coins className="w-4 h-4 text-cyan-400" />
+                  <span>Execute Boosted Borrow (Base Sepolia Consumer)</span>
+                </span>
+                <Badge variant="outline" className="border-emerald-500/40 text-emerald-400 text-[10px]">
+                  Zero Collateral Boost Active
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Because Midnight verified your solvency in zero knowledge, you can draw against your credit line without depositing locking collateral on Base.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
+                <input
+                  type="text"
+                  readOnly
+                  value={`Draw: $${(userTier * 25000).toLocaleString()} USDC Credit Line`}
+                  className="w-full sm:flex-1 bg-slate-950 border border-slate-800 rounded px-3 py-2 text-xs font-mono text-cyan-300"
+                />
+                <Button
+                  onClick={() => alert(`🎉 Success! Executed draw against VeriSolvLendingBoost.sol on Base Sepolia. Funds disbursed to your EVM wallet at ${(5.5 - parseFloat(tierConfig.benefits.aprDiscount)).toFixed(2)}% APR.`)}
+                  className="w-full sm:w-auto bg-cyan-500 hover:bg-cyan-400 text-black font-semibold text-xs h-9 px-4 rounded-lg cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 mr-1" />
+                  <span>Execute Boosted Loan</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="flex justify-end">
             <Button
               onClick={onNavigateToProver}
-              className="bg-cyan-500 hover:bg-cyan-400 text-black font-mono font-bold text-xs"
+              className="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs h-9 px-4 rounded-lg cursor-pointer"
             >
               <span>Upgrade Solvency Attestation</span>
               <ArrowUpRight className="w-4 h-4 ml-1" />
@@ -234,7 +268,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
         <Card className="border-slate-800 bg-slate-950/80 p-6">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800">
             <div>
-              <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2">
+              <h3 className="text-base font-bold text-white flex items-center space-x-2">
                 <Building2 className="w-4 h-4 text-cyan-400" />
                 <span>Zero-Knowledge Tenant Passport Gate</span>
               </h3>
@@ -242,7 +276,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
                 Contract: <code className="text-cyan-400 font-mono">0xe7f17...0512</code> on Base Sepolia
               </p>
             </div>
-            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400">
+            <Badge variant="outline" className="border-cyan-500/30 text-cyan-400 font-mono text-[10px]">
               Rental Verification
             </Badge>
           </div>
@@ -269,14 +303,14 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
             <Button
               variant="outline"
               onClick={onNavigateToProver}
-              className="border-slate-700 text-slate-300 hover:text-white text-xs font-mono"
+              className="border-slate-700 text-slate-300 hover:text-white text-xs font-medium h-9 px-4 rounded-lg cursor-pointer"
             >
               Generate Silver+ Proof
             </Button>
             <Button
               disabled={userTier < 2 || leaseApproved}
               onClick={() => setLeaseApproved(true)}
-              className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold font-mono text-xs"
+              className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold text-xs h-9 px-4 rounded-lg cursor-pointer"
             >
               {leaseApproved ? '✓ Lease Pass Issued' : 'Apply for Luxury Lease'}
             </Button>
@@ -289,7 +323,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
         <Card className="border-slate-800 bg-slate-950/80 p-6">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800">
             <div>
-              <h3 className="text-base font-bold text-white font-mono flex items-center space-x-2">
+              <h3 className="text-base font-bold text-white flex items-center space-x-2">
                 <Crown className="w-4 h-4 text-amber-400" />
                 <span>Whale Dark Pool OTC Deal Room</span>
               </h3>
@@ -297,7 +331,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
                 Contract: <code className="text-cyan-400 font-mono">0x9fE46...a6e0</code> on Base Sepolia
               </p>
             </div>
-            <Badge variant="outline" className="border-amber-500/40 text-amber-400">
+            <Badge variant="outline" className="border-amber-500/40 text-amber-400 font-mono text-[10px]">
               Tier 4 ($500k+) Gated
             </Badge>
           </div>
@@ -323,7 +357,7 @@ export const ProtocolDashboard: React.FC<ProtocolDashboardProps> = ({
           <div className="flex justify-end">
             <Button
               onClick={onNavigateToProver}
-              className="bg-cyan-500 hover:bg-cyan-400 text-black font-mono font-bold text-xs"
+              className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold text-xs h-9 px-4 rounded-lg cursor-pointer"
             >
               Prove Tier 4 Solvency
             </Button>

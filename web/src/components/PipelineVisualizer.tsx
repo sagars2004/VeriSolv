@@ -32,19 +32,19 @@ const PIPELINE_STAGES: {
     icon: FileText,
   },
   {
-    id: 'verifying_witness',
+    id: 'preparing_witness',
     title: '2. Witness Validation',
     subtitle: 'Evaluate threshold constraints locally',
     icon: ShieldCheck,
   },
   {
-    id: 'generating_snark',
+    id: 'generating_zk_proof',
     title: '3. Midnight ZK Circuit',
     subtitle: 'Generate ZK-SNARK circuit proof',
     icon: Code,
   },
   {
-    id: 'settling_ledger',
+    id: 'settling_midnight_ledger',
     title: '4. Ledger Settlement',
     subtitle: 'Record nullifier to Midnight ledger',
     icon: Lock,
@@ -66,9 +66,9 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
   const getStepStatus = (stepId: ProvingPipelineStep) => {
     const stepOrder: ProvingPipelineStep[] = [
       'signing_assertion',
-      'verifying_witness',
-      'generating_snark',
-      'settling_ledger',
+      'preparing_witness',
+      'generating_zk_proof',
+      'settling_midnight_ledger',
       'relaying_cross_chain',
       'completed',
     ];

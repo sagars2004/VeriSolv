@@ -1,11 +1,23 @@
 import { ethers, Signer } from '../ethers.ts';
 
+export const BASE_SEPOLIA_CHAIN_ID = 84532;
+export const BASE_SEPOLIA_HEX = '0x14a34';
+
+export const BASE_SEPOLIA_CONFIG = {
+  chainId: BASE_SEPOLIA_HEX,
+  chainName: 'Base Sepolia Testnet',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: ['https://sepolia.base.org'],
+  blockExplorerUrls: ['https://sepolia.basescan.org'],
+};
+
 export interface ConnectedEVMWallet {
   address: string;
   balanceEth: string;
   chainId: number;
   isSimulated: boolean;
   signer: Signer;
+  walletName?: string;
 }
 
 export const DEMO_PROVER_WALLETS = [
@@ -39,32 +51,153 @@ export const DEMO_PROVER_WALLETS = [
 ];
 
 /**
- * Connect to MetaMask or injected Web3 provider
+ * Specifically resolves the real MetaMask provider, bypassing Phantom or other injected wallets
  */
-export async function connectMetaMask(): Promise<ConnectedEVMWallet> {
-  if (typeof window !== 'undefined' && (window as any).ethereum) {
+export function getMetaMaskProvider(): any {
+  if (typeof window === 'undefined') return null;
+  const anyWin = window as any;
+
+  // 1. If multiple providers are injected into window.ethereum.providers
+  if (anyWin.ethereum?.providers && Array.isArray(anyWin.ethereum.providers)) {
+    const mm = anyWin.ethereum.providers.find((p: any) => p.isMetaMask && !p.isPhantom);
+    if (mm) return mm;
+  }
+
+  // 2. Direct window.ethereum if it is pure MetaMask
+  if (anyWin.ethereum?.isMetaMask && !anyWin.ethereum?.isPhantom) {
+    return anyWin.ethereum;
+  }
+
+  // 3. Check if window.ethereum has isPhantom but providers array exists
+  if (anyWin.ethereum?.isPhantom && anyWin.ethereum?.providers) {
+    const mm = anyWin.ethereum.providers.find((p: any) => p.isMetaMask && !p.isPhantom);
+    if (mm) return mm;
+  }
+
+  // 4. Fallback to window.ethereum
+  return anyWin.ethereum || null;
+}
+
+export function isMetaMaskInstalled(): boolean {
+  return Boolean(getMetaMaskProvider());
+}
+
+/**
+ * Automatically prompt MetaMask to switch to or add Base Sepolia Testnet
+ */
+export async function switchToBaseSepolia(): Promise<void> {
+  const provider = getMetaMaskProvider();
+  if (!provider) return;
+
+  try {
+    await provider.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: BASE_SEPOLIA_HEX }],
+    });
+  } catch (switchError: any) {
+    // Error code 4902 indicates the chain has not been added to MetaMask
+    if (switchError.code === 4902) {
+      try {
+        await provider.request({
+          method: 'wallet_addEthereumChain',
+          params: [BASE_SEPOLIA_CONFIG],
+        });
+      } catch (addError) {
+        console.error('Failed to add Base Sepolia network to MetaMask:', addError);
+      }
+    } else {
+      console.warn('Network switch rejected or cancelled:', switchError);
+    }
+  }
+}
+
+/**
+ * Connect to real MetaMask wallet with automatic Base Sepolia detection.
+ * Pass forcePrompt = true to explicitly force the MetaMask account chooser popup.
+ */
+export async function connectMetaMask(forcePrompt: boolean = false): Promise<ConnectedEVMWallet> {
+  const ethereum = getMetaMaskProvider();
+
+  if (ethereum) {
     try {
-      const provider = new ethers.BrowserProvider((window as any).ethereum);
-      await provider.send('eth_requestAccounts', []);
+      // If forced prompt requested, trigger wallet_requestPermissions to bring up the popup
+      if (forcePrompt) {
+        try {
+          await ethereum.request({
+            method: 'wallet_requestPermissions',
+            params: [{ eth_accounts: {} }],
+          });
+        } catch (permErr: any) {
+          if (permErr.code === 4001) {
+            throw new Error('MetaMask connection request was cancelled.');
+          }
+        }
+      }
+
+      // Request accounts from MetaMask specifically
+      const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+      if (!accounts || accounts.length === 0) {
+        throw new Error('No accounts selected in MetaMask');
+      }
+
+      // Try switching to Base Sepolia
+      await switchToBaseSepolia();
+
+      const provider = new ethers.BrowserProvider(ethereum);
       const signer = await provider.getSigner();
-      const address = ethers.getAddress(await signer.getAddress());
-      const balance = await provider.getBalance(address);
+      const rawAddress = await signer.getAddress();
+      const address = ethers.getAddress(rawAddress);
+      
+      let balanceEth = '0.00 ETH';
+      try {
+        const balance = await provider.getBalance(address);
+        balanceEth = `${parseFloat(ethers.formatEther(balance)).toFixed(4)} ETH`;
+      } catch {}
+
       const network = await provider.getNetwork();
+      const chainId = Number(network.chainId);
 
       return {
         address,
-        balanceEth: ethers.formatEther(balance),
-        chainId: Number(network.chainId),
+        balanceEth,
+        chainId,
         isSimulated: false,
         signer,
+        walletName: 'MetaMask',
       };
-    } catch (err) {
-      console.warn('MetaMask connection failed, falling back to demo wallet:', err);
+    } catch (err: any) {
+      console.error('MetaMask connection error:', err);
+      throw err;
     }
   }
 
-  // Fallback to Demo Prover Wallet
-  return getDemoWallet(0);
+  throw new Error('MetaMask is not installed. Please make sure MetaMask is active and not overridden by Phantom.');
+}
+
+/**
+ * Subscribe to MetaMask account or chain changes
+ */
+export function listenToMetaMaskEvents(
+  onAccountChange: (account: string) => void,
+  onChainChange: (chainId: number) => void
+) {
+  const ethereum = getMetaMaskProvider();
+  if (!ethereum) return () => {};
+
+  const handleAccounts = (accounts: string[]) => {
+    if (accounts.length > 0) onAccountChange(accounts[0]);
+  };
+  const handleChain = (chainIdHex: string) => {
+    onChainChange(parseInt(chainIdHex, 16));
+  };
+
+  ethereum.on?.('accountsChanged', handleAccounts);
+  ethereum.on?.('chainChanged', handleChain);
+
+  return () => {
+    ethereum.removeListener?.('accountsChanged', handleAccounts);
+    ethereum.removeListener?.('chainChanged', handleChain);
+  };
 }
 
 /**
@@ -91,8 +224,9 @@ export function getDemoWallet(index: number = 0): ConnectedEVMWallet {
   return {
     address: profile.address,
     balanceEth: profile.balanceEth,
-    chainId: 84532, // Base Sepolia
+    chainId: BASE_SEPOLIA_CHAIN_ID,
     isSimulated: true,
     signer: ephemeralWallet,
+    walletName: profile.name.split(' ')[0],
   };
 }
