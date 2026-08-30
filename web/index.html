@@ -77,7 +77,25 @@
     </script>
   </head>
   <body class="bg-background text-slate-100 min-h-screen antialiased selection:bg-neon-cyan/30 selection:text-neon-cyan overflow-x-hidden">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: #070b12; color: #f1f5f9; font-family: Inter, system-ui, sans-serif;">
+        <div style="position: relative; width: 56px; height: 56px; margin-bottom: 24px;">
+          <div style="position: absolute; inset: 0; border-radius: 9999px; border: 2px solid rgba(0, 242, 254, 0.15); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+          <div style="position: absolute; inset: 4px; border-radius: 9999px; border: 2px solid #00f2fe; border-top-color: transparent; animation: spin 1s linear infinite;"></div>
+          <div style="position: absolute; inset: 16px; border-radius: 9999px; background-color: #00f2fe; opacity: 0.8; box-shadow: 0 0 16px #00f2fe;"></div>
+        </div>
+        <div style="font-size: 15px; font-weight: 700; letter-spacing: 0.05em; color: #ffffff; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; margin-bottom: 6px;">
+          VeriSolv Engine
+        </div>
+        <div style="font-size: 12px; color: #94a3b8; letter-spacing: 0.02em;">
+          Initializing Zero-Knowledge Environment...
+        </div>
+      </div>
+      <style>
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes ping { 75%, 100% { transform: scale(1.6); opacity: 0; } }
+      </style>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

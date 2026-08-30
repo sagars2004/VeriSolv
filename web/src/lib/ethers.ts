@@ -1,9 +1,4 @@
-import { ethers as realEthers } from 'ethers';
+import { ethers } from 'ethers';
+export { ethers };
+export type { Signer, BrowserProvider } from 'ethers';
 
-export const ethers = realEthers;
-export type Signer = any;
-export namespace ethers {
-  export type Signer = any;
-  export type Wallet = any;
-  export type BrowserProvider = any;
-}

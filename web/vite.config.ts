@@ -17,4 +17,19 @@ export default defineConfig({
     host: '0.0.0.0',
     strictPort: true,
   },
+  optimizeDeps: {
+    entries: [],
+    include: [
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'react-dom/client',
+      'ethers',
+      'clsx',
+      'tailwind-merge',
+      'canvas-confetti',
+    ],
+  },
 });
+
+

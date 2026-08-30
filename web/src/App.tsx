@@ -126,6 +126,7 @@ export default function App() {
           {/* Tab 1: Prover Studio */}
           {activeTab === 'prover' && (
             <ProverStudio
+              key={`${evmWallet.address}-${selectedPersonaIndex}-${currentPersona.name}`}
               evmWallet={evmWallet}
               initialAssets={currentPersona.assetsUsd}
               initialLiabilities={currentPersona.liabilitiesUsd}

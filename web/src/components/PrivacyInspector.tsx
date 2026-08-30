@@ -29,25 +29,8 @@ export const PrivacyInspector: React.FC<PrivacyInspectorProps> = ({
   const [activeViewMode, setActiveViewMode] = useState<'comparison' | 'circuit_math'>('comparison');
   const [isCensored, setIsCensored] = useState<boolean>(true);
 
-  // Fallback demonstration proof if user hasn't generated one yet
-  const proof = latestProof || {
-    nullifier: '0xbb7c03bfd208b59d45cd1e6877b12bd767ccacd5c9a66d239b2daf59dd4c1670',
-    tier: 3,
-    minThreshold: 100_000,
-    txHash: 'midnight_tx_398da938ae46f1e9622b649303f90a2ffbbd634012a65065',
-    blockHeight: 1842950,
-    timestamp: Math.floor(Date.now() / 1000),
-    zkProofBytes: '0x3a81f09b8214ed0984ba162a0c774f11b98d1a2c3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0e1f2a3b4...[256 bytes]',
-    isRecordedOnLedger: true,
-    rawPrivateData: {
-      balance: 145_000,
-      liabilities: 20_000,
-      salt: '0xe68453bea835c0c3c394c48b239912c05591dcede55c4c0a8aa09002f9448d77',
-      signer: '0x71C8364f3B39c2e0B57e7939F34Fa8b4D3d1689E',
-    },
-  };
-
-  const tierConfig = SOLVENCY_TIERS[proof.tier as 1 | 2 | 3 | 4];
+  const proof = latestProof || null;
+  const tierConfig = proof ? SOLVENCY_TIERS[proof.tier as 1 | 2 | 3 | 4] : null;
 
   // Masking helpers for sensitive data
   const maskSalt = (salt: string) => {
@@ -82,27 +65,29 @@ export const PrivacyInspector: React.FC<PrivacyInspectorProps> = ({
           </div>
 
           {/* Privacy Censorship Toggle Button */}
-          <button
-            type="button"
-            onClick={() => setIsCensored(!isCensored)}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-              isCensored
-                ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/40 shadow-sm'
-                : 'bg-amber-950/40 border-amber-500/40 text-amber-300 hover:bg-amber-900/40'
-            }`}
-          >
-            {isCensored ? (
-              <>
-                <EyeOff className="w-4 h-4 text-emerald-400" />
-                <span>Secrets Censored (Safe View)</span>
-              </>
-            ) : (
-              <>
-                <Eye className="w-4 h-4 text-amber-400" />
-                <span>Revealing Private Sandbox Data</span>
-              </>
-            )}
-          </button>
+          {proof && (
+            <button
+              type="button"
+              onClick={() => setIsCensored(!isCensored)}
+              className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                isCensored
+                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/40 shadow-sm'
+                  : 'bg-amber-950/40 border-amber-500/40 text-amber-300 hover:bg-amber-900/40'
+              }`}
+            >
+              {isCensored ? (
+                <>
+                  <EyeOff className="w-4 h-4 text-emerald-400" />
+                  <span>Secrets Censored (Safe View)</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-4 h-4 text-amber-400" />
+                  <span>Revealing Private Sandbox Data</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </Card>
 
@@ -135,7 +120,27 @@ export const PrivacyInspector: React.FC<PrivacyInspectorProps> = ({
 
       {/* Comparison View */}
       {activeViewMode === 'comparison' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        !proof ? (
+          <Card className="border-slate-800 bg-slate-950/80 p-8 text-center">
+            <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 mx-auto flex items-center justify-center mb-3">
+              <Lock className="w-6 h-6 text-slate-500" />
+            </div>
+            <h3 className="text-base font-bold text-white mb-1">
+              No Solvency Attestation Generated In This Session
+            </h3>
+            <p className="text-xs text-slate-400 max-w-md mx-auto mb-6 leading-relaxed">
+              Generate a zero-knowledge solvency proof in the Prover Studio first. Once generated, this inspector will perform a live side-by-side audit of your private witness data vs what was recorded on the Midnight ledger.
+            </p>
+            <Button
+              onClick={onNavigateToProver}
+              className="bg-cyan-500 hover:bg-cyan-400 text-black font-semibold text-xs h-9 px-5 rounded-lg cursor-pointer"
+            >
+              <span>Go to Prover Studio</span>
+              <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+            </Button>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left: Private Client State */}
           <Card className="border-slate-800 bg-slate-950/80 p-6 overflow-hidden">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
@@ -246,6 +251,7 @@ export const PrivacyInspector: React.FC<PrivacyInspectorProps> = ({
             </div>
           </Card>
         </div>
+        )
       )}
 
       {/* Circuit Math View */}

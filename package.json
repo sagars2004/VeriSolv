@@ -12,9 +12,9 @@
     "proof-server:stop": "docker compose down",
     "relay": "START_RELAY=true tsx relay/index.ts",
     "web:dev": "npm --prefix web run dev",
-    "web:build": "npm --prefix web run build",
     "dev": "node scripts/dev.js",
-    "test": "tsx test/contract.test.ts",
+    "dev:concurrently": "concurrently -k -n \"RELAY,WEB\" -c \"magenta,cyan\" \"npm run relay\" \"npm run web:dev\"",
+
     "test:contracts": "tsx test/contract.test.ts",
     "test:evm": "tsx test/evm-contracts.test.ts",
     "test:prover": "tsx test/prover.test.ts",

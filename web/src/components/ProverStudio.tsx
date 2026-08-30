@@ -66,9 +66,30 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
   const [lastRelayResponse, setLastRelayResponse] = useState<RelayResponse | null>(null);
   const [showReceiptModal, setShowReceiptModal] = useState<boolean>(false);
 
+  // Automatically synchronize witness data when switching personas or wallet
+  React.useEffect(() => {
+    setAssets(initialAssets);
+    setLiabilities(initialLiabilities);
+    setSelectedTier(initialTier);
+    setPipelineStep('idle');
+    setErrorMessage('');
+  }, [initialAssets, initialLiabilities, initialTier, evmWallet.address]);
+
   const netSolvency = Math.max(0, assets - liabilities);
   const selectedTierConfig = SOLVENCY_TIERS[selectedTier];
   const solvencyRatio = liabilities > 0 ? (assets / liabilities).toFixed(2) : '∞';
+  const isEligibleForSelectedTier = netSolvency >= selectedTierConfig.minThreshold;
+
+  // Auto-adjust selected tier if current netSolvency changes below the threshold
+  React.useEffect(() => {
+    if (netSolvency < selectedTierConfig.minThreshold) {
+      if (netSolvency >= 500_000) setSelectedTier(4);
+      else if (netSolvency >= 100_000) setSelectedTier(3);
+      else if (netSolvency >= 25_000) setSelectedTier(2);
+      else if (netSolvency >= 10_000) setSelectedTier(1);
+      else setSelectedTier(1);
+    }
+  }, [netSolvency, selectedTier, selectedTierConfig.minThreshold]);
 
   const handleStartProving = async () => {
     try {
@@ -387,13 +408,20 @@ export const ProverStudio: React.FC<ProverStudioProps> = ({
               <div className="pt-2">
                 <Button
                   type="button"
-                  disabled={pipelineStep !== 'idle' && pipelineStep !== 'completed' && pipelineStep !== 'failed'}
+                  disabled={
+                    (pipelineStep !== 'idle' && pipelineStep !== 'completed' && pipelineStep !== 'failed') ||
+                    !isEligibleForSelectedTier
+                  }
                   onClick={handleStartProving}
                   className="w-full h-12 bg-cyan-500 hover:bg-cyan-400 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-black font-semibold text-sm rounded-lg tracking-wide shadow-lg shadow-cyan-500/15 transition-all flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <Zap className="w-4 h-4 mr-1" />
-                  <span>Generate ZK Proof & Relay to Base Sepolia</span>
-                  <ArrowRight className="w-4 h-4 ml-1" />
+                  <span>
+                    {isEligibleForSelectedTier
+                      ? `Generate ${selectedTierConfig.name} Tier Proof & Relay`
+                      : `Net Solvency Below ${selectedTierConfig.name} Tier ($${selectedTierConfig.minThreshold.toLocaleString()}+)`}
+                  </span>
+                  {isEligibleForSelectedTier && <ArrowRight className="w-4 h-4 ml-1" />}
                 </Button>
               </div>
             </CardContent>

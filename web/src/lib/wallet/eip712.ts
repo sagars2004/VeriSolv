@@ -1,4 +1,5 @@
-import { ethers, Signer } from '../ethers.ts';
+import { ethers, type Signer } from 'ethers';
+
 import { PrivateBalanceAssertion } from '../../types/index.ts';
 
 export const EIP712_DOMAIN = {

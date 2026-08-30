@@ -1,4 +1,5 @@
-import { ethers, Signer } from '../ethers.ts';
+import { ethers, type Signer } from 'ethers';
+
 
 export const BASE_SEPOLIA_CHAIN_ID = 84532;
 export const BASE_SEPOLIA_HEX = '0x14a34';
@@ -184,6 +185,12 @@ export function listenToMetaMaskEvents(
   const ethereum = getMetaMaskProvider();
   if (!ethereum) return () => {};
 
+  try {
+    if (typeof ethereum.setMaxListeners === 'function') {
+      ethereum.setMaxListeners(50);
+    }
+  } catch {}
+
   const handleAccounts = (accounts: string[]) => {
     if (accounts.length > 0) onAccountChange(accounts[0]);
   };
@@ -195,20 +202,34 @@ export function listenToMetaMaskEvents(
   ethereum.on?.('chainChanged', handleChain);
 
   return () => {
-    ethereum.removeListener?.('accountsChanged', handleAccounts);
-    ethereum.removeListener?.('chainChanged', handleChain);
+    try {
+      if (typeof ethereum.removeListener === 'function') {
+        ethereum.removeListener('accountsChanged', handleAccounts);
+        ethereum.removeListener('chainChanged', handleChain);
+      } else if (typeof ethereum.off === 'function') {
+        ethereum.off('accountsChanged', handleAccounts);
+        ethereum.off('chainChanged', handleChain);
+      }
+    } catch {}
   };
 }
+
+const DEMO_PRIVATE_KEYS = [
+  '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
+  '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
+  '0x5de4111afa1a4b94908f83103eb294414ac2b7127ecb030c37d10e5004738f41',
+];
 
 /**
  * Get one of the predefined demo accounts with realistic asset balances
  */
 export function getDemoWallet(index: number = 0): ConnectedEVMWallet {
   const profile = DEMO_PROVER_WALLETS[index] || DEMO_PROVER_WALLETS[0];
+  const privateKey = DEMO_PRIVATE_KEYS[index] || DEMO_PRIVATE_KEYS[0];
   let ephemeralWallet: any;
   try {
-    if (ethers && ethers.Wallet && typeof ethers.Wallet.createRandom === 'function') {
-      ephemeralWallet = ethers.Wallet.createRandom();
+    if (ethers && ethers.Wallet) {
+      ephemeralWallet = new ethers.Wallet(privateKey);
     } else {
       throw new Error('Wallet not initialized');
     }
@@ -230,3 +251,4 @@ export function getDemoWallet(index: number = 0): ConnectedEVMWallet {
     walletName: profile.name.split(' ')[0],
   };
 }
+

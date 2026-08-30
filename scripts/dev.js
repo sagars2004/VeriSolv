@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import fs from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,57 +12,26 @@ const CYAN = '\x1b[36m';
 const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
 const DIM = '\x1b[2m';
+const GREEN = '\x1b[32m';
 
 console.log(`${BOLD}${CYAN}⚡ VeriSolv Development Environment Starting...${RESET}\n`);
 
+// Resolve tsx and vite binaries directly to avoid npx cache lock delays
+const tsxBin = path.resolve(rootDir, 'node_modules/tsx/dist/cli.mjs');
+const viteBin = path.resolve(rootDir, 'web/node_modules/vite/bin/vite.js');
+
 // 1. Spawn Relayer & VIA Labs Adapter
-const relay = spawn('npx', ['tsx', 'relay/index.ts'], {
+const relay = spawn(process.execPath, [tsxBin, 'relay/index.ts'], {
   cwd: rootDir,
   env: { ...process.env, START_RELAY: 'true' },
-  stdio: ['inherit', 'pipe', 'pipe'],
-});
-
-relay.stdout.on('data', (data) => {
-  const lines = data.toString().split('\n');
-  for (const line of lines) {
-    if (line.trim().length > 0) {
-      console.log(`${MAGENTA}[RELAY]${RESET} ${line}`);
-    }
-  }
-});
-
-relay.stderr.on('data', (data) => {
-  const lines = data.toString().split('\n');
-  for (const line of lines) {
-    if (line.trim().length > 0) {
-      console.error(`${MAGENTA}[RELAY:ERR]${RESET} ${line}`);
-    }
-  }
+  stdio: 'inherit',
 });
 
 // 2. Spawn Web Frontend (Vite)
-const web = spawn('npx', ['vite'], {
+const web = spawn(process.execPath, [viteBin], {
   cwd: path.resolve(rootDir, 'web'),
   env: { ...process.env, FORCE_COLOR: '1' },
-  stdio: ['inherit', 'pipe', 'pipe'],
-});
-
-web.stdout.on('data', (data) => {
-  const lines = data.toString().split('\n');
-  for (const line of lines) {
-    if (line.trim().length > 0) {
-      console.log(`${CYAN}[WEB]${RESET}   ${line}`);
-    }
-  }
-});
-
-web.stderr.on('data', (data) => {
-  const lines = data.toString().split('\n');
-  for (const line of lines) {
-    if (line.trim().length > 0) {
-      console.error(`${CYAN}[WEB:ERR]${RESET}   ${line}`);
-    }
-  }
+  stdio: 'inherit',
 });
 
 // Clean termination handler
@@ -79,3 +49,5 @@ function cleanup() {
 process.on('SIGINT', cleanup);
 process.on('SIGTERM', cleanup);
 process.on('exit', cleanup);
+
+

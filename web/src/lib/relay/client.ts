@@ -1,4 +1,5 @@
-import { ethers } from '../ethers.ts';
+import { ethers } from 'ethers';
+
 import {
   MidnightProofResult,
   CrossChainRelayReceipt,
