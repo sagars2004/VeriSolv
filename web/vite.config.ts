@@ -1,35 +1,36 @@
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { fileURLToPath, URL } from 'url';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  plugins: [react()],
+  root: __dirname,
+  esbuild: {
+    jsx: 'automatic',
+  },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(__dirname, 'src'),
     },
   },
   server: {
     port: 5199,
     host: '0.0.0.0',
     strictPort: true,
-  },
-  optimizeDeps: {
-    entries: [],
-    include: [
-      'react',
-      'react-dom',
-      'react/jsx-runtime',
-      'react-dom/client',
-      'ethers',
-      'clsx',
-      'tailwind-merge',
-      'canvas-confetti',
-    ],
+    fs: {
+      strict: true,
+      allow: [__dirname],
+    },
+    watch: {
+      ignored: [
+        '**/node_modules/**',
+        '**/.git/**',
+        '**/dist/**',
+        '**/.vite/**',
+        '**/*.tsbuildinfo',
+        '**/.system_generated/**',
+      ],
+    },
   },
 });
-
-

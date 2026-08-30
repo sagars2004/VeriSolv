@@ -1,7 +1,6 @@
-import { spawn } from 'child_process';
+import { spawn, execSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import fs from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,11 +11,24 @@ const CYAN = '\x1b[36m';
 const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
 const DIM = '\x1b[2m';
-const GREEN = '\x1b[32m';
 
 console.log(`${BOLD}${CYAN}⚡ VeriSolv Development Environment Starting...${RESET}\n`);
 
-// Resolve tsx and vite binaries directly to avoid npx cache lock delays
+// Automatically free ports 5199 & 8787 from any previous crashed runs
+try {
+  const stalePids = execSync('lsof -ti:5199,8787 2>/dev/null || true', { encoding: 'utf-8' }).trim();
+  if (stalePids) {
+    const pids = stalePids
+      .split('\n')
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .filter((p) => Number(p) !== process.pid);
+    if (pids.length > 0) {
+      execSync(`kill -9 ${pids.join(' ')} 2>/dev/null || true`);
+    }
+  }
+} catch {}
+
 const tsxBin = path.resolve(rootDir, 'node_modules/tsx/dist/cli.mjs');
 const viteBin = path.resolve(rootDir, 'web/node_modules/vite/bin/vite.js');
 
@@ -34,20 +46,38 @@ const web = spawn(process.execPath, [viteBin], {
   stdio: 'inherit',
 });
 
-// Clean termination handler
-function cleanup() {
+// Keep event loop alive
+const keepAlive = setInterval(() => {}, 2147483647);
+
+let isShuttingDown = false;
+function shutdown(code = 0) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  clearInterval(keepAlive);
   console.log(`\n${DIM}Shutting down VeriSolv development servers...${RESET}`);
   try {
-    relay.kill('SIGINT');
+    relay.kill('SIGTERM');
   } catch {}
   try {
-    web.kill('SIGINT');
+    web.kill('SIGTERM');
   } catch {}
-  process.exit(0);
+  setTimeout(() => process.exit(code), 200);
 }
 
-process.on('SIGINT', cleanup);
-process.on('SIGTERM', cleanup);
-process.on('exit', cleanup);
+relay.on('error', (err) => console.error(`${MAGENTA}[Relay Error]${RESET}`, err));
+web.on('error', (err) => console.error(`${CYAN}[Web Error]${RESET}`, err));
 
+relay.on('exit', (code) => {
+  if (!isShuttingDown && code !== 0 && code !== null) {
+    console.log(`${MAGENTA}[Relay exited with code ${code}]${RESET}`);
+  }
+});
 
+web.on('exit', (code) => {
+  if (!isShuttingDown && code !== 0 && code !== null) {
+    console.log(`${CYAN}[Web exited with code ${code}]${RESET}`);
+  }
+});
+
+process.on('SIGINT', () => shutdown(0));
+process.on('SIGTERM', () => shutdown(0));

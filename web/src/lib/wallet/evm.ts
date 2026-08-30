@@ -112,6 +112,18 @@ export async function switchToBaseSepolia(): Promise<void> {
   }
 }
 
+let cachedBrowserProvider: ethers.BrowserProvider | null = null;
+let lastKnownEthereumProvider: any = null;
+
+export function getOrCreateBrowserProvider(ethereum: any): ethers.BrowserProvider {
+  if (cachedBrowserProvider && lastKnownEthereumProvider === ethereum) {
+    return cachedBrowserProvider;
+  }
+  lastKnownEthereumProvider = ethereum;
+  cachedBrowserProvider = new ethers.BrowserProvider(ethereum);
+  return cachedBrowserProvider;
+}
+
 /**
  * Connect to real MetaMask wallet with automatic Base Sepolia detection.
  * Pass forcePrompt = true to explicitly force the MetaMask account chooser popup.
@@ -144,7 +156,7 @@ export async function connectMetaMask(forcePrompt: boolean = false): Promise<Con
       // Try switching to Base Sepolia
       await switchToBaseSepolia();
 
-      const provider = new ethers.BrowserProvider(ethereum);
+      const provider = getOrCreateBrowserProvider(ethereum);
       const signer = await provider.getSigner();
       const rawAddress = await signer.getAddress();
       const address = ethers.getAddress(rawAddress);
@@ -175,8 +187,13 @@ export async function connectMetaMask(forcePrompt: boolean = false): Promise<Con
   throw new Error('MetaMask is not installed. Please make sure MetaMask is active and not overridden by Phantom.');
 }
 
+let activeAccountListener: ((accounts: string[]) => void) | null = null;
+let activeChainListener: ((chainIdHex: string) => void) | null = null;
+let lastKnownAccount: string = '';
+let lastKnownChainId: number = 0;
+
 /**
- * Subscribe to MetaMask account or chain changes
+ * Subscribe to MetaMask account or chain changes without listener leaks
  */
 export function listenToMetaMaskEvents(
   onAccountChange: (account: string) => void,
@@ -187,28 +204,60 @@ export function listenToMetaMaskEvents(
 
   try {
     if (typeof ethereum.setMaxListeners === 'function') {
-      ethereum.setMaxListeners(50);
+      ethereum.setMaxListeners(100);
     }
   } catch {}
 
-  const handleAccounts = (accounts: string[]) => {
-    if (accounts.length > 0) onAccountChange(accounts[0]);
-  };
-  const handleChain = (chainIdHex: string) => {
-    onChainChange(parseInt(chainIdHex, 16));
+  // Clean up any stale listeners on previous provider before attaching
+  if (activeAccountListener) {
+    try {
+      ethereum.removeListener?.('accountsChanged', activeAccountListener);
+      ethereum.off?.('accountsChanged', activeAccountListener);
+    } catch {}
+  }
+  if (activeChainListener) {
+    try {
+      ethereum.removeListener?.('chainChanged', activeChainListener);
+      ethereum.off?.('chainChanged', activeChainListener);
+    } catch {}
+  }
+
+  activeAccountListener = (accounts: string[]) => {
+    if (accounts && accounts.length > 0) {
+      try {
+        const checksummed = ethers.getAddress(accounts[0]);
+        if (checksummed !== lastKnownAccount) {
+          lastKnownAccount = checksummed;
+          onAccountChange(checksummed);
+        }
+      } catch {}
+    }
   };
 
-  ethereum.on?.('accountsChanged', handleAccounts);
-  ethereum.on?.('chainChanged', handleChain);
+  activeChainListener = (chainIdHex: string) => {
+    try {
+      const chainIdNum = parseInt(chainIdHex, 16);
+      if (chainIdNum !== lastKnownChainId) {
+        lastKnownChainId = chainIdNum;
+        onChainChange(chainIdNum);
+      }
+    } catch {}
+  };
+
+  ethereum.on?.('accountsChanged', activeAccountListener);
+  ethereum.on?.('chainChanged', activeChainListener);
 
   return () => {
     try {
-      if (typeof ethereum.removeListener === 'function') {
-        ethereum.removeListener('accountsChanged', handleAccounts);
-        ethereum.removeListener('chainChanged', handleChain);
-      } else if (typeof ethereum.off === 'function') {
-        ethereum.off('accountsChanged', handleAccounts);
-        ethereum.off('chainChanged', handleChain);
+      if (activeAccountListener) {
+        ethereum.removeListener?.('accountsChanged', activeAccountListener);
+        ethereum.off?.('accountsChanged', activeAccountListener);
+        activeAccountListener = null;
+      }
+      if (activeChainListener) {
+        ethereum.removeListener?.('chainChanged', activeChainListener);
+        ethereum.off?.('chainChanged', activeChainListener);
+        activeChainListener = null;
       }
     } catch {}
   };
